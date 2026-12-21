@@ -78,3 +78,29 @@ assets live. No build command or custom domain is required.
 
 Once Pages finishes publishing, play at:
 https://janhubicka.github.io/japan/
+
+## Abu Dhabi boarding, takeoff and fair storm gates
+
+The departure cinematic fills twelve forward-facing seats: the five family
+members and seven other passengers. The captain walks to Tomáš and asks
+“Mr. Tomáš, are you ready?” Press **Jsem připraven!** to answer; the captain
+runs to the cockpit, the plane accelerates and lifts off to its own fanfare.
+Then the storm controls become available. A storm retry does not repeat
+boarding. The scene picker includes **Nástup a vzlet**.
+
+The storm retains 23 obstacles but groups them into 13 timed formations with
+safe altitude lanes within the hard, visible ceiling and floor. The HUD
+indicates **HORNÍ** (upper), **STŘED** (middle), or **DOLNÍ** (lower). Green
+rectangles on paired obstacles mark the safe height for the center of the
+aircraft, allowing for the collision radius. Start changing altitude while
+the formation approaches, then release the key in the safe lane.
+
+A reproducible flight regression test runs the real physics engine for both
+the ordinary and Tomáš steering profiles:
+
+```sh
+node tests/flight.cjs
+```
+
+It verifies the wide safe bands, a zero-hit full flight and soft landing,
+ceiling enforcement, and failure on hard landing, timeout or no steering.

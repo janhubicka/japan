@@ -11,7 +11,7 @@ const people=[
 const chapters=['Přílet','Pasová kontrola','Jeny','Suica','Vlak','Místenky','Tokyo!'];
 let S={}, started=false, startTime=0, sceneStart=0, t=0,last=0,active=0, talking=0, toastID, timer=null, audio=null,sound=false, hot=[], walking=null, dialogClose=null;
 const art={};
-for(const name of ['cover','hall','runway','tokyo','jet','cast','storm','passengers','abu']){
+for(const name of ['cover','hall','runway','tokyo','jet','cast','storm','passengers','abu','departure','pilot']){
  const img=new Image();img.src=name+'.webp';art[name]=img;
 }
 function printScene(name){
@@ -27,7 +27,7 @@ function petals(){
  }
 }
 function reset(preserveProfile=false){
- document.body.classList.add('cover');document.body.classList.remove('flying','landed');stopComic();hot=[];trainWait=false;flight=null;control=0;
+ document.body.classList.add('cover');document.body.classList.remove('flying','landed','departing');stopComic();hot=[];trainWait=false;flight=null;control=0;
  if(timer)clearInterval(timer);timer=null;
  S={stage:0,passes:[],cash:[],suica:0,age:false,window:false,language:false,cleaned:false,reserved:[],extra:[],away:[],late:false,seconds:0,landed:false,phase:'intro',moves:0};
  resetPassport(preserveProfile);S.profile=passportProfile?.id??null;started=false;active=passportProfile?.id??0;walking=null;startTime=performance.now();sceneStart=startTime;
@@ -44,7 +44,7 @@ function toast(msg){$('#toast').textContent=msg;$('#toast').classList.add('visib
 function choose(i){if(!$('#modal').classList.contains('hidden'))return;if(walking){toast('Moment, postava právě dochází k cíli.');return}if(S.away.includes(i)){toast('Tato postava už sedí ve vlaku.');return}active=i;play(520,.07);update();if(started&&S.stage!==0&&!$('#modal').classList.contains('hidden'))return;if(started&&S.stage>0&&S.stage<6)speak(people[i].name,['„Já vím, co znamenají skoro všechny cedule.“','„Já mám kartu. Ale kdo rozumí tomu automatu?“','„Hlavně klid. A kde je bankomat?“','„Jsem rychlejší než ta fronta!“','„Můžu se podívat na ty malé nápisy?“'][i],2900)}
 function move(x){const p=people[active];p.flip=x<p.x?-1:1;p.target=Math.max(65,Math.min(W-65,x))}
 function travel(n){
- document.body.classList.remove('flying','landed');flight=null;active=n===1?(passportProfile?.id??0):active;S.stage=n;sceneStart=performance.now();walking=null;closeModal();$('#heat').classList.add('hidden');
+ document.body.classList.remove('flying','landed','departing');flight=null;active=n===1?(passportProfile?.id??0):active;S.stage=n;sceneStart=performance.now();walking=null;closeModal();$('#heat').classList.add('hidden');
  people.forEach((p,i)=>{p.target=p.x=305+i*122;p.flip=1});
  if(n===1)speak('Honza','„Vítejte v Japonsku! Zaprvé: správná fronta. Zadruhé: žádná improvizace.“');
  if(n===2)speak('Eva','„Všichni máme pas. Teď potřebujeme jeny. Bankomat, nebo automat na nudle?“');
@@ -74,7 +74,7 @@ function hotItem(label,x,y,fn,done=false){return{label,x,y,fn,done}}
 function setHot(){
  if(!started){$('#hotspots').innerHTML='';return}
  switch(S.stage){
- case 0:hot=S.landed&&!flight?.exiting?[hotItem('Vystoupit z letadla',980,321,disembark)]:[];break;
+ case 0:hot=flight?.departure?.phase==='ready'?[hotItem('Jsem připraven!',882,247,confirmTakeoff)]:S.landed&&!flight?.exiting?[hotItem('Vystoupit z letadla',980,321,disembark)]:[];break;
  case 1:hot=[hotItem('Informační cedule',386,210,signPassport,S.correctLine),hotItem('Pasová kontrola',940,340,passport,S.passes.length===5)];if(S.passes.length===5)hot.push(hotItem('Příletová hala',1130,530,()=>travel(2)));break;
  case 2:hot=[hotItem('Bankomat ATM',750,322,atm,S.cash.length===2),hotItem('Automat na pití',190,335,vending),hotItem('CEDULE JR',1060,195,()=>speak('Honza','„JR a železnice! Po získání peněz tudy do stanice.“'))];if(S.cash.length===2)hot.push(hotItem('Ke stanici',1140,535,()=>travel(3)));break;
  case 3:hot=[hotItem('Automat Suica',760,268,suica,S.suica===5),hotItem('Malé okénko',1050,350,windowCheck,S.age),hotItem('Mapa linek',280,250,mapPuzzle,S.route)];if(S.window&&!S.age)hot.push(hotItem('Dětský pas',1130,510,verifyAge));if(S.suica===5)hot.push(hotItem('Vstup na nástupiště',1120,525,()=>travel(4)));break;
@@ -292,7 +292,7 @@ function render(now){
  $('#loc').textContent=labels[S.stage][0];$('#jpLoc').textContent=labels[S.stage][1];
  requestAnimationFrame(render)
 }
-$('#launch').onclick=()=>{if(passportProfile&&!passportStampTimer)startFlight(false)};
+$('#launch').onclick=()=>{if(passportProfile&&!passportStampTimer)startDeparture()};
 setupPassport();
 setupFlight();
 art.cast.addEventListener('load',update);

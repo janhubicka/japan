@@ -45,7 +45,14 @@ const music=(()=>{
   beat++;next+=d
  }
  function step(when){
-  if(flight&&!flight.done){squall(when);return}
+  if(flight?.departure?.phase==='takeoff'){
+   const i=beat%16,b=Math.floor(beat/16)%4,d=15/148,roots=[48,53,55,60],r=roots[b];
+   voice(r+12+[0,4,7,12,7,12,16,19][i%8],when,d*.9,.09,'triangle',.11);
+   if(i%4===0){voice(r-12,when,d*3,.16);drum(when,true,.30,.23)}
+   if(i===0||i===8)[r+12,r+16,r+19].forEach(m=>voice(m,when,d*6,.047,'sawtooth',.17));
+   beat++;next+=d;return
+  }
+  if(flight&&!flight.done&&!flight.departure){squall(when);return}
   let bar=Math.floor(beat/16)%32,i=beat%16,rush=S.stage===5&&!S.late,chorus=rush||bar>=16||S.stage===6;
   let b=bar%8,ch=(chorus?hook:verse)[b],d=15/(rush?150:chorus?138:128),row=tune[b+(chorus?8:0)];
   if(i===0||i===6||i===10||chorus&&i===14)ch.forEach((m,j)=>voice(m+12,when+j*.009,d*(i?1.5:3.75),.057,'triangle',.17));

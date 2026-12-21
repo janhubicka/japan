@@ -121,3 +121,10 @@ body.cover{background:#102b3c}
 .route .tile.emma-hint{box-shadow:inset 0 0 0 3px #438664;background:#d9eed1}
 @media(max-width:740px){#profileTag{font-size:10px;padding:5px}.cover.checkpoint .stage{aspect-ratio:auto;min-height:570px;height:min(95svh,740px)}.checkpoint #scene{position:absolute;inset:0;object-fit:cover;object-position:67% center}.checkpoint #checkpoint{padding:15px;align-items:end;justify-items:center;padding-bottom:26px;background:linear-gradient(0deg,#1d3744b0,transparent 95%)}.passport-card{min-width:0;width:min(440px,100%);padding:19px}.passport-card h1{margin-top:12px;font-size:35px}.passport-dialogue{margin-bottom:13px}.passport-location{padding-bottom:7px}.passport-foot{padding-top:8px}.profile-ticket{max-width:48cqw;margin-top:1.1cqw;padding:4px 8px;font-size:clamp(10px,1.5cqw,13px)}.startcard button{margin-top:1cqw}}
 @media(prefers-reduced-motion:reduce){.passport-card.denied,#passportStamp{animation:none}}
+
+/* The first cabin cinematic has no steering until the captain hands over. */
+.departing #flightControls{display:none!important}
+.departing #speech{top:15%;bottom:auto;left:43%;right:4%;min-height:0;z-index:4}
+.departing #speech #speaker{white-space:nowrap}
+.departing #hotspots{z-index:5}
+@media(max-width:740px){.departing #speech{top:14%;left:26%;right:3%}}
