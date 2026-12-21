@@ -25,7 +25,27 @@ const music=(()=>{
   else{a.buffer=noise;let f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=cut;a.connect(f);f.connect(g)}
   g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(.0001,when+len);g.connect(bus);a.start(when);a.stop(when+len)
  }
+ // Through the squall — D minor, syncopated brass over a string ostinato.
+ function squall(when){
+  const i=beat%16,b=Math.floor(beat/16)%8,final=flight.approach,d=15/(final?138:158);
+  const roots=[38,34,41,36,38,34,31,33],r=roots[b],third=[3,4,4,4,3,4,3,4][b];
+  const lead=[[74,77,81],[82,81,77],[81,84,89],[79,76,72],[74,81,86],[89,86,82],[79,82,86],[85,81,76]][b];
+  if(i%2===0||!final){
+   const n=r+12+[0,7,12,7,third,7,12,7][i%8];
+   voice(n,when,d*.69,.086,'triangle',.04);voice(n+12,when,d*.62,.018,'sawtooth',.04)
+  }
+  if([0,6,8,11,14].includes(i)){drum(when,true,.37,.25);voice(r,when,d*2,.21)}
+  if([4,12].includes(i)||b===7&&i>=13)drum(when,false,.135,.17,840);
+  if(i%2===0)drum(when,false,.035,.065,6300);
+  if([0,6,10].includes(i)){
+   const n=lead[[0,6,10].indexOf(i)];
+   voice(n,when,3.8*d,.106,'triangle',.2);voice(n-12,when,3.4*d,.039,'sawtooth',.18,-6)
+  }
+  if(i===0)[r+12,r+12+third,r+19].forEach(m=>voice(m,when,13*d,.048,'triangle',.22));
+  beat++;next+=d
+ }
  function step(when){
+  if(flight&&!flight.done){squall(when);return}
   let bar=Math.floor(beat/16)%32,i=beat%16,rush=S.stage===5&&!S.late,chorus=rush||bar>=16||S.stage===6;
   let b=bar%8,ch=(chorus?hook:verse)[b],d=15/(rush?150:chorus?138:128),row=tune[b+(chorus?8:0)];
   if(i===0||i===6||i===10||chorus&&i===14)ch.forEach((m,j)=>voice(m+12,when+j*.009,d*(i?1.5:3.75),.057,'triangle',.17));

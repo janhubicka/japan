@@ -8,7 +8,7 @@
 </head>
 <body class="cover">
 <main id="game">
-<header><div class="brand"><div class="mark">日<span>✦</span></div><div><h1>Hubičkatour <em>v Japonsku</em></h1><p>成田空港 &nbsp;·&nbsp; Epizoda 1: Narita</p></div></div><div class="header-right"><div id="progress"><div id="chapter">Přílet</div><div id="dots"></div></div><button id="sound" class="icon" aria-label="Zapnout zvuk">♫ <span>Zapnout hudbu</span></button><button id="restart" class="icon" aria-label="Začít znovu">↻</button></div></header>
+<header><div class="brand"><div class="mark">日<span>✦</span></div><div><h1>Hubičkatour <em>v Japonsku</em></h1><p>成田空港 &nbsp;·&nbsp; Epizoda 1: Narita</p></div></div><div class="header-right"><div id="progress"><div id="chapter">Přílet</div><div id="dots"></div></div><button id="egg" class="icon hidden" aria-label="Výběr scény">🥚</button><button id="sound" class="icon" aria-label="Zapnout zvuk">♫ <span>Zapnout hudbu</span></button><button id="restart" class="icon" aria-label="Začít znovu">↻</button></div></header>
 <section class="stage">
 <canvas id="scene" width="1280" height="720" aria-label="Animované letiště Narita"></canvas>
 <div id="sceneLabel"><b id="loc">NARITA • RWY 16R</b><span id="jpLoc">成田国際空港</span></div>
@@ -21,11 +21,13 @@
 </div>
 <div id="modal" class="hidden"></div>
 </section>
+<div id="flightControls"><button data-run="-1">◀ Dozadu · stoupat</button><button id="pause">Pauza</button><button data-run="1">Dopředu · klesat ▶</button></div>
+<dialog id="scenes"><h2>🥚 Výběr scény</h2><div class="menu"></div><button class="close">Zavřít</button></dialog>
 <section class="deck">
 <div class="mission"><div class="label">AKTUÁLNÍ ÚKOL</div><div id="task">Připoutejte se. Přistáváme!</div><p id="guide">Zahajte první epizodu.</p><div id="inventory"></div></div>
 <div class="party"><div class="partyhead"><span>VÝPRAVA</span><span class="tip">Klikni na postavu nebo stiskni 1–5</span></div><div id="party"></div></div>
 </section>
 <div class="footer"><span><kbd>1</kbd>–<kbd>5</kbd> Přepnout &nbsp; <kbd>←</kbd><kbd>→</kbd> Pohyb &nbsp; <kbd>Enter</kbd> Použít</span><span>成田 → 東京 &nbsp; ♡ &nbsp; Hubičkatour</span></div>
 </main>
-<script src="music.js"></script><script src="game.js"></script>
+<script src="music.js"></script><script src="flight.js"></script><script src="game.js"></script>
 </body></html>

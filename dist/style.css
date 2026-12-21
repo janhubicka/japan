@@ -58,3 +58,25 @@ body.cover{background:#102b3c}
 .note{font-size:24px;padding:12px 0}.note.flash{color:white;background:#ad3525;box-shadow:0 0 16px #fa9e47;transform:scale(1.05)}
 #phrase{text-align:center;letter-spacing:.2em;font-size:22px;min-height:32px}
 @media(max-width:740px){.cover .icon{padding:4px 6px}.cover #sound span{font-size:10px}.startcard button{font-size:max(11px,1.5cqw)}.eyebrow{font-size:max(9px,1.16cqw)}.episode{font-size:max(12px,2.25cqw)}.cover .startcard{top:6%}.cover .title{font-size:7.7cqw}.cover .eyebrow b{border-width:1px}#modal{position:fixed;z-index:20;padding:12px}.stage:has(#modal:not(.hidden)){isolation:auto;overflow:visible}.dialog{max-height:90dvh}.dialog .choice{font-size:15px;min-height:42px}.dialog .sub{font-size:14px}.dialog .msg{font-size:14px}.hot{font-size:11px}}
+.route{position:relative;display:grid;grid-template-columns:repeat(3,1fr);width:min(230px,57vw,33dvh);max-width:none;gap:0;outline:2px solid #163a48;margin:14px auto}
+.tile{position:relative;display:block;aspect-ratio:1;width:100%;padding:0;border:0;border-radius:0;box-shadow:inset 0 0 0 1px #163a4859;background:#fff9dd;color:#234957}
+.tile.on{background:#ffdf99;color:#b83923}.linked .on{background:#c9e6bf;color:#106443}
+.tile:hover{background:#ffecbe}.tile:focus-visible{outline-offset:-4px;z-index:1}
+.tile i,.tile:after{position:absolute;background:currentColor;pointer-events:none}
+.tile:after{content:'';inset:40%;border-radius:50%}
+.tile .n,.tile .s{left:40%;width:20%;height:51%}.tile .n{top:0}.tile .s{bottom:0}
+.tile .w,.tile .e{top:40%;height:20%;width:51%}.tile .w{left:0}.tile .e{right:0}
+.route:before,.route:after{position:absolute;content:'NRT';top:16.667%;right:100%;transform:translateY(-50%);background:#ad3424;color:#fff4d3;font-weight:900;padding:4px 8px;font-size:12px}
+.route:after{content:'東京';right:auto;left:100%;top:83.333%;white-space:nowrap;background:#176257}
+#scenes{background:#fff0cd;color:#17364a;border:3px solid #17364a;border-radius:10px;width:min(470px,94vw);max-height:92dvh;padding:20px}
+#scenes h2{margin:0 0 16px}#scenes::backdrop{background:#061a2bcc}
+#flightControls,.flying .deck,.flying #sceneLabel,.flying .footer{display:none}
+.flying #flightControls{display:flex;justify-content:center;gap:10px;margin-top:16px}
+#flightControls button{user-select:none;touch-action:none;font-size:clamp(12px,1.4vw,18px);font-weight:750;background:#f9e4b7;color:#103345;border:2px solid #c6934d;border-radius:6px;box-shadow:0 3px #8f512c;padding:12px 16px}
+#flightControls button.held{background:#ae3220;color:white;transform:translateY(2px)}
+.flying #game{width:min(1440px,100%,calc((100dvh - 166px)*16/9 + 48px));min-width:min(100%,620px)}
+.flying .stage{aspect-ratio:16/9;touch-action:none}
+.flying #modal .dialog{width:min(550px,97%)}
+.flying #pause{color:#f9e4b7;background:#203d4e}
+@media(max-width:740px){#flightControls button{padding:10px 6px}.flying #flightControls{gap:5px}.cover #egg{font-size:15px}}
+.flying.landed #flightControls{display:none}
