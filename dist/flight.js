@@ -1,27 +1,45 @@
 'use strict';
 let flight=null, control=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
-const STORM_END=30, LAND_END=46, HAZARD_SPEED=425;
+const STORM_END=38, LAND_END=54, HAZARD_SPEED=565;
 const FLIGHT_CEILING=167, FLIGHT_FLOOR=438, HAZARD_X=230;
 const hazardRadius=h=>h.vortex?100:106;
-// Each timed formation has a wide safe lane INSIDE the playable altitude range.
-// All 23 hazards remain, but the paired obstacles no longer fill the strip.
+// Alternating slalom, split banks, and rapidly following hazards. Each gate has
+// a verified viable altitude band at the moment it intersects the plane.
 const formations=[
- {at:3.2,hazards:[[250,0]]},
- {at:5.2,hazards:[[96,0],[230,1]]},
- {at:7.6,hazards:[[357,1],[452,0]]},
- {at:9.6,hazards:[[92,0],[446,1]]},
- {at:11.7,hazards:[[99,1],[437,0]]},
- {at:13.7,hazards:[[99,1],[225,0]]},
- {at:16.05,hazards:[[360,0],[450,1]]},
- {at:18.05,hazards:[[365,0]]},
- {at:20.0,hazards:[[94,0],[443,1]]},
- {at:22.0,hazards:[[95,1],[229,0]]},
- {at:24.35,hazards:[[360,0],[450,1]]},
- {at:26.35,hazards:[[435,1]]},
- {at:28.35,hazards:[[99,0],[230,1]]}
+ {at:2.9,hazards:[[245,0]],bob:9},
+ {at:4.65,hazards:[[351,1],[453,0]],bob:14},
+ {at:6.4,hazards:[[90,0],[442,1]],bob:19},
+ {at:8.0,hazards:[[113,0],[241,1]],bob:17},
+ {at:9.85,hazards:[[349,0],[452,1]],bob:13},
+ {at:11.45,hazards:[[96,1],[449,0]],bob:18},
+ {at:13.05,hazards:[[96,1],[245,0]],bob:12},
+ {at:14.9,hazards:[[348,1],[453,0]],bob:19},
+ {at:16.55,hazards:[[95,0],[443,1]],bob:18},
+ {at:18.05,hazards:[[236,1]],bob:25},
+ {at:20.05,hazards:[[352,0],[457,1]],bob:15},
+ {at:21.65,hazards:[[89,1],[449,0]],bob:23},
+ {at:23.0,hazards:[[99,0],[241,1]],bob:18},
+ {at:24.85,hazards:[[354,1],[460,0]],bob:19},
+ {at:26.4,hazards:[[94,0],[448,1]],bob:20},
+ {at:28.0,hazards:[[94,1],[242,0]],bob:15},
+ {at:29.85,hazards:[[352,0],[452,1]],bob:21},
+ {at:31.5,hazards:[[90,0],[449,1]],bob:23},
+ {at:33.0,hazards:[[238,1]],bob:25},
+ {at:34.85,hazards:[[352,1],[453,0]],bob:19},
+ {at:36.4,hazards:[[94,0],[448,1]],bob:18}
 ];
-const weather=formations.flatMap(g=>g.hazards.map(([y,vortex])=>[g.at,y,vortex]));
+const weather=formations.flatMap(g=>g.hazards.map(([y,vortex],j)=>[g.at,y,vortex,g.bob,j]));
+// Move vertically on the approach, but meet the planned center at impact.
+// Clouds and vortices in one bank travel together: no sudden closed gap.
+function hazardY(h,time){return h.y+(h.bob||0)*Math.sin((time-h.at)*3.1)}
+function windAt(time){
+ let wind=0;
+ for(const [at,dir] of [[5.7,-1],[9.1,1],[14.5,-1],[18.7,1],[23.7,-1],[27.5,1],[32.6,-1],[35.8,1]]){
+  const d=Math.abs(time-at);if(d<.9)wind+=dir*54*Math.cos(d/.9*Math.PI/2)**2;
+ }
+ return wind
+}
 function safeLane(g){
  let ranges=[[FLIGHT_CEILING,FLIGHT_FLOOR]];
  for(const [y,vortex] of g.hazards){
@@ -102,7 +120,7 @@ function jump(id){
  if(id>=4){S.correctLine=true;S.passes=[0,1,2,3,4]}
  if(id>=5)S.cash=[1,2];
  if(id>=6)S.route=true;
- if(id>=7){S.language=S.foundWindow=S.age=S.window=true;S.suica=5}
+ if(id>=7){S.language=S.foundWindow=S.age=S.verificationRequested=true;S.adultCards=4;S.childCards=1;S.suica=5}
  if(id>=8)S.rhythm=true;
  if(id>=9){S.cleaned=true;S.train='ready'}
  if(id>=10){S.away=[1,3,4];S.late=true;S.reserved=[1,3,4];S.departed=performance.now()-6000}
@@ -117,7 +135,7 @@ function pauseFlight(){
 }
 function flightBrief(title){
  openModal(title,'Tomáš řídí letadlo svou vahou. Drž šipku nebo příslušnou polovinu obrazu. Po uvolnění se vrátí doprostřed.',
- '◀ Dozadu — stoupání　 •　 Dopředu — klesání ▶<br><br>'+(flight.approach?'Přistaň na dráze. Před dotykem uvolni šipku a sniž klesání na 3 m/s nebo méně.':'Vyhýbej se bouřkovým mrakům a oranžovým vírům. Zelená mezera ukazuje bezpečnou výšku pro střed letadla. Letový strop nepustí letadlo mimo obraz. Tři zásahy znamenají nový pokus. U Narity zpomal klesání na 3 m/s nebo méně.'),
+ '◀ Dozadu — stoupání　 •　 Dopředu — klesání ▶<br><br>'+(flight.approach?'Přistaň na dráze. Před dotykem uvolni šipku a sniž klesání na 3 m/s nebo méně.':'Vyhýbej se bouřkovým mrakům a oranžovým vírům. Zelená mezera ukazuje bezpečnou výšku pro střed letadla. Mraky se pohybují, poryvy větru letadlo zvedají a tlačí dolů. Letový strop nepustí letadlo mimo obraz. Tři zásahy znamenají nový pokus. U Narity zpomal klesání na 3 m/s nebo méně.'),
  [{label:title==='Pauza'?'Pokračovat':'Přebrat řízení',primary:true,action:()=>{closeModal();flight.paused=false;steer(0);play(260,.16)}}],'',false);
 }
 function startFlight(approach=false,hits=0){
@@ -125,7 +143,7 @@ function startFlight(approach=false,hits=0){
  $('#overlay').classList.add('hidden');$('#speech').classList.add('hidden');$('#hotspots').innerHTML='';hot=[];
  S.stage=0;S.landed=false;
  flight={paused:true,done:false,time:approach?STORM_END:0,y:approach?208:267,v:0,pos:0,approach,hits,shock:0,roll:0,exiting:false,exit:0,
- hazards:weather.map(([at,y,vortex])=>({at,y,vortex,hit:false}))};
+ hazards:weather.map(([at,y,vortex,bob,j])=>({at,y,vortex,bob,j,hit:false})),wind:0};
  update();$('#chapter').textContent=approach?'Přistání':'Bouře';flightBrief(approach?'Narita na dohled':'Bouře nad Pacifikem')
 }
 function miss(title,reason){
@@ -146,13 +164,14 @@ function fly(dt){
  const agility=profileIs(2)?3.65:2.7;
  f.pos+=clamp(control-f.pos,-dt*agility,dt*agility);
  const glide=f.approach&&ground-f.y<62&&Math.abs(f.pos)<.04?24:0;
- f.v+=(glide+f.pos*(f.approach?100:208)-f.v)*(1-Math.exp(-dt*5));
+ f.wind=f.approach?0:windAt(f.time);
+ f.v+=(glide+f.wind+f.pos*(f.approach?100:208)-f.v)*(1-Math.exp(-dt*5));
  f.y+=f.v*dt;
  if(f.y<FLIGHT_CEILING){f.y=FLIGHT_CEILING;f.v=Math.max(0,f.v)}
  if(!f.approach){
   if(f.y>FLIGHT_FLOOR){f.y=FLIGHT_FLOOR;f.v=Math.min(0,f.v)}
   for(const h of f.hazards){
-   if(f.hits<3&&f.shock<.85&&!h.hit&&Math.hypot((h.at-f.time)*HAZARD_SPEED/HAZARD_X,(h.y-f.y)/hazardRadius(h))<1){
+   if(f.hits<3&&f.shock<.85&&!h.hit&&Math.hypot((h.at-f.time)*HAZARD_SPEED/HAZARD_X,(hazardY(h,f.time)-f.y)/hazardRadius(h))<1){
     h.hit=true;f.shock=1.65;f.hits++;f.v=f.y>245?-170:170;danger();play(62,.65,'sawtooth',.07);
    }
   }
@@ -168,7 +187,7 @@ function fly(dt){
 }
 function obstacle(h){
  const x=315+(h.at-flight.time)*HAZARD_SPEED;if(x<-140||x>1450)return;
- c.save();c.translate(x,h.y);if(h.hit)c.globalAlpha=.32;
+ c.save();c.translate(x,hazardY(h,flight.time));if(h.hit)c.globalAlpha=.32;
  if(h.vortex){
   c.fillStyle='#cf451a66';ellipse(c,0,0,94,67,'#a2351ebb','#ffbb63',3);
   for(let i=0;i<5;i++){
@@ -325,6 +344,10 @@ function drawFlight(dt){
   for(let i=0;i<186;i++){let x=(i*173-t*364%1510+1510)%1510,y=(i*127+t*709)%570;line(c,[[x,y],[x-11,y+20]],'#d5f3fd77',1.5)}
   if(f.time%5.3<.15){c.fillStyle='#ffffff25';c.fillRect(0,0,W,540);line(c,[[1010,0],[943,68],[967,58],[898,150]],'#fef2cc',4)}
   drawSafeGaps(f);f.hazards.forEach(obstacle);
+  if(Math.abs(f.wind)>12){
+   c.save();c.globalAlpha=Math.min(.65,Math.abs(f.wind)/65);
+   for(let j=0;j<21;j++){let x=(j*173+W-t*80%W)%W,y=(j*113+f.wind*t%500+500)%500;line(c,[[x,y],[x-29,y+Math.sign(f.wind)*45],[x-39,y+Math.sign(f.wind)*58]],'#badfe9',3);poly(c,[[x-46,y+Math.sign(f.wind)*52],[x-39,y+Math.sign(f.wind)*65],[x-31,y+Math.sign(f.wind)*54]],'#e3f3e7',null)}c.restore()
+  }
  }
  const px=315+(1-(1-f.roll)**2)*315;
  c.save();c.translate(px,Math.max(FLIGHT_CEILING,f.y+Math.sin(t*35)*f.shock*3));c.rotate(f.v*.00117+Math.sin(t*19)*f.shock*.05);
@@ -340,7 +363,10 @@ function drawFlight(dt){
  }
  round(c,22,18,1236,47,7,'#102737ef','#ecc18b',2);
  txt(c,f.exiting?'NARITA  ·  Vystupujeme!':f.done?'NARITA  ·  Měkké přistání  '+(f.speed/20).toFixed(1)+' m/s':f.approach?'NARITA  ·  Přistaň do '+Math.ceil(LAND_END-f.time)+' s  ·  Limit 3 m/s':'BOUŘE  ·  Narita za '+Math.ceil(STORM_END-f.time)+' s',44,50,23,'#ffe7b0',850);
- if(!f.approach&&!f.done){const next=formations.find(g=>g.at>=f.time-.36);if(next){const lane=safeLane(next),mid=lane?(lane[0]+lane[1])/2:267;txt(c,'Průlet: '+(mid<240?'HORNÍ':mid>335?'DOLNÍ':'STŘED'),755,50,21,'#c7ebcd',850,'center')}}
+ if(!f.approach&&!f.done){
+  const gust=Math.abs(f.wind)>13;
+  txt(c,gust?'PORYV '+(f.wind<0?'↑':'↓')+'!':'TURBULENCE  ·  '+(f.time<12?'I':f.time<25?'II':'III'),755,50,21,gust?'#ffc078':'#c7ebcd',850,'center')
+ }
  txt(c,'Zásahy  '+f.hits+' / 3',1216,50,22,'#fff0d1',800,'right');
  if(f.shock>.4){round(c,411,72,458,41,5,'#922f21');txt(c,(['','Honza: „Kdo objednal létající čaj?“','Eva: „Tomáši, já už vystupuju!“','Hugo: „Ještě jednou!“'][f.hits]||'Cestující: „Kde mám kufřík?“'),640,100,20,'#fff5cf',800,'center')}
  if(!f.approach&&f.y<=FLIGHT_CEILING+1){txt(c,'LETOVÝ STROP',315,FLIGHT_CEILING-77,16,'#fff0c7',900,'center')}

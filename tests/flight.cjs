@@ -3,7 +3,7 @@ let box={document:{body:{classList:{add(){},remove(){}}},querySelectorAll:()=>[]
 vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../dist/flight.js'),'utf8')+`
 const lanes = formations.map(g=>({at:g.at,band:safeLane(g),target:(safeLane(g)[0]+safeLane(g)[1])/2}));
 console.log('Obstacle count',weather.length, 'lanes',JSON.stringify(lanes));
-for(const {band} of lanes)assert.ok(band[1]-band[0]>=70,'gate too narrow');
+for(const {band} of lanes)assert.ok(band[1]-band[0]>=60,'gate too narrow');
 for(let p of [0,2]){
  profile=p;
  for(let mode of ['win','hard','timeout','idle','ceiling']){

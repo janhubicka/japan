@@ -41,8 +41,8 @@ The new jet, cast and storm artwork are generated sprites and scenery. The fligh
 
 ## Cabin and comedy update
 
-The 30-second storm has 23 rapidly moving obstacles, including paired hazards
-with safe lanes. Tomáš stops running on landing. Click Vystoupit z letadla
+The 38-second storm has 39 approaching, vertically moving obstacles across
+21 formations, including paired hazards with safe lanes and eight wind gusts. Tomáš stops running on landing. Click Vystoupit z letadla
 to watch the family and the other passengers leave through the front door.
 The new Japanese passenger sprite sheet is original generated artwork.
 
@@ -88,12 +88,11 @@ runs to the cockpit, the plane accelerates and lifts off to its own fanfare.
 Then the storm controls become available. A storm retry does not repeat
 boarding. The scene picker includes **Nástup a vzlet**.
 
-The storm retains 23 obstacles but groups them into 13 timed formations with
-safe altitude lanes within the hard, visible ceiling and floor. The HUD
-indicates **HORNÍ** (upper), **STŘED** (middle), or **DOLNÍ** (lower). Green
-rectangles on paired obstacles mark the safe height for the center of the
-aircraft, allowing for the collision radius. Start changing altitude while
-the formation approaches, then release the key in the safe lane.
+The storm now has 21 timed formations with a rapid altitude slalom,
+vertically drifting hazards, and wind gusts. The HUD warns of a gust and
+its direction. Green rectangles mark the safe center altitude at impact;
+start changing altitude while the formation approaches. The upper and lower
+limits remain enforced.
 
 A reproducible flight regression test runs the real physics engine for both
 the ordinary and Tomáš steering profiles:
@@ -102,5 +101,19 @@ the ordinary and Tomáš steering profiles:
 node tests/flight.cjs
 ```
 
-It verifies the wide safe bands, a zero-hit full flight and soft landing,
+It verifies the viable safe bands, a zero-hit full flight and soft landing,
 ceiling enforcement, and failure on hard landing, timeout or no steering.
+
+
+## Immigration and Suica update
+
+Correct and incorrect immigration choices, drink orders, and Suica purchases
+have original animated cutaways. At the two neighboring Suica machines, buy
+four adult cards (including Hugo, 13) and one child card (Ema, 11) in either
+order. Young Ema must discover the shutter; Honza opens it from the other
+side, then Ema shows her own passport. The two purchases are separate;
+verification only unlocks the child fare. The Japanese railway age rule is
+based on [JR East's official Suica regulations](https://www.jreast.co.jp/e/pass/suica/regulations.pdf);
+the shutter and Honza's role are fictional.
+
+Run the purchase state regression with `node tests/suica.cjs`.
