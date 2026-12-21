@@ -2,7 +2,7 @@
 
 A Czech-language original browser-based cartoon puzzle adventure.
 
-Episode 1: Narita, máme problém! The five travellers must land, clear immigration, withdraw cash, obtain Suica cards, navigate age verification and reserve seats on two trains before reuniting in Tokyo.
+Episode 1: Narita, máme problém! The five travellers must land, clear immigration, withdraw cash, obtain Suica cards, navigate age verification and reserve seats on two Skyliners before reuniting in Nippori and continuing through Tokyo to the lodging.
 
 ## Run locally
 
@@ -117,3 +117,39 @@ based on [JR East's official Suica regulations](https://www.jreast.co.jp/e/pass/
 the shutter and Honza's role are fictional.
 
 Run the purchase state regression with `node tests/suica.cjs`.
+
+## Episode 2 – Cesta domů
+
+After buying the Skyliner reservations, the two halves of the group travel in
+two separate trains and reunite at Nippori. The dispatcher game follows actual
+station connections: Narita Airport T1 → Nippori (Keisei Skyliner / Narita Sky
+Access), Nippori → Nishi-Nippori → Tabata → Komagome → Sugamo (JR Yamanote),
+and Sugamo → Nishi-Sugamo (Toei Mita). The map shows the entire Yamanote loop
+and connected route portions, not a complete official subway diagram. Track
+geometry, timetable, single-block occupancy, branches and manual control are
+simplified **game mechanics**, not Japanese railway operating instructions.
+Train 1 and train 2 have independent stop/continue controls; set switches
+before departing, hold at red signals, and select STOP at the destination.
+The two transfers are short, timed colored-arrow choices.
+
+The night map follows a calculated walking path (about 436 m) to the publicly
+listed address of Destined Bonds Haven in Nishisugamo 1-36-10. The street
+backdrops, guesthouse exterior, shops and conversations are fictional art.
+Only Honza and Eva can lead; Tomáš's morale and Ema's energy fall during travel,
+and Hugo can fetch refreshments. Local advice is usually helpful, sometimes
+comic. The debug-scene picker now has all new railway legs, both transfers,
+the night walk and the final scene.
+
+The sound button controls original music and sound effects. Station music
+automatically goes silent during the entire chime puzzle (not the chime
+itself); the other arrangements switch to clacking railway rhythms and a
+dark night melody.
+
+Official references for the route:
+- [Keisei Skyliner route](https://www.keisei.co.jp/keisei/tetudou/skyliner/us/traffic/skyliner_1101.php)
+- [Toei Sugamo (I-15)](https://www.kotsu.metro.tokyo.jp/eng/subway_stations/sugamo.html)
+- [Toei Nishi-sugamo (I-16)](https://www.kotsu.metro.tokyo.jp/eng/subway_stations/nishi-sugamo.html)
+
+Run `node tests/rail.cjs` to verify zero-conflict routes, wrong-switch and
+occupied-block failures. `node tests/music.cjs` checks the background-music
+mute/resume behavior with a mocked audio clock.

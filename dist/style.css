@@ -128,3 +128,31 @@ body.cover{background:#102b3c}
 .departing #speech #speaker{white-space:nowrap}
 .departing #hotspots{z-index:5}
 @media(max-width:740px){.departing #speech{top:14%;left:26%;right:3%}}
+
+/* Episode 2: dispatcher and accessible mobile controls. */
+.journey #sceneLabel{display:none}
+.journey #game{width:min(1440px,100%);max-width:1440px}
+.journey .stage{aspect-ratio:16/9}
+.journey .deck{margin-top:9px}
+#journeyControls{display:grid;grid-template-columns:1.04fr 1fr;gap:12px;margin-top:10px;padding:12px;background:#153b4d;border:1px solid #927952;border-radius:7px;box-shadow:0 4px #102734}
+#journeyControls.hidden{display:none}
+.journey-group{display:flex;flex-wrap:wrap;gap:7px;align-content:flex-start}
+.journey-group.wide{grid-column:1/-1}
+.journey-title{flex-basis:100%;font-size:12px;color:#b9d8cf;letter-spacing:.1em;font-weight:850;margin:1px 0 2px}
+#journeyControls button{flex:1 1 155px;min-height:44px;padding:9px 10px;background:#244d5d;color:#ffebbe;border:2px solid #739a9d;border-radius:6px;font:750 14px/1.25 system-ui;cursor:pointer;text-align:center;transition:background .15s,transform .15s;box-shadow:0 2px #0e2531}
+#journeyControls button:hover:not(:disabled){background:#306779;transform:translateY(-1px)}
+#journeyControls button:focus-visible{outline:3px solid #ffd378;outline-offset:2px}
+#journeyControls button:disabled{opacity:.52;cursor:default}
+#journeyControls .route-correct{border-color:#e4c57e;color:#ffe4a0}
+#journeyControls .signal-control[data-status=red]{border-color:#f3806b;background:#742e2a;color:#fff4d8;animation:signal-pulse .65s infinite alternate}
+#journeyControls .signal-control[data-status=holding]{border-color:#e5b34f;background:#5a4f31}
+#journeyControls .signal-control[data-status=green],#journeyControls .signal-control[data-status=moving]{border-color:#87ce9e}
+#journeyControls button[id^=dir-]{border:3px solid var(--route-color,#93b99c);font-size:16px;min-height:56px}
+#journeyControls button[id^=walk-]{font-size:16px}
+@keyframes signal-pulse{to{box-shadow:0 0 0 3px #f3816570}}
+@media(max-width:740px){#journeyControls{grid-template-columns:1fr;padding:9px;gap:8px}.journey-group button{min-width:105px}#journeyControls button{font-size:13px;flex-basis:105px}.journey .stage{aspect-ratio:16/9}}
+/* Fit the map and its controls in the desktop viewport together. */
+@media(min-width:741px) and (min-height:640px){
+ .journey #game{width:min(1440px,100%,calc((100dvh - 322px)*16/9 + 48px));min-width:min(100%,800px)}
+ .journey #journeyControls{padding:9px}
+}
