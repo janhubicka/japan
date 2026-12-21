@@ -11,7 +11,7 @@ const people=[
 const chapters=['Přílet','Pasová kontrola','Jeny','Suica','Vlak','Místenky','Tokyo!'];
 let S={}, started=false, startTime=0, sceneStart=0, t=0,last=0,active=0, talking=0, toastID, timer=null, audio=null,sound=false, hot=[], walking=null, dialogClose=null;
 const art={};
-for(const name of ['cover','hall','runway','tokyo','jet','cast','storm','passengers']){
+for(const name of ['cover','hall','runway','tokyo','jet','cast','storm','passengers','abu']){
  const img=new Image();img.src=name+'.webp';art[name]=img;
 }
 function printScene(name){
@@ -26,13 +26,13 @@ function petals(){
   ellipse(c,0,0,7,3.8,i%2?'#ffc3b5':'#fff0d9','#c7655255',1);c.restore();
  }
 }
-function reset(){
+function reset(preserveProfile=false){
  document.body.classList.add('cover');document.body.classList.remove('flying','landed');stopComic();hot=[];trainWait=false;flight=null;control=0;
  if(timer)clearInterval(timer);timer=null;
  S={stage:0,passes:[],cash:[],suica:0,age:false,window:false,language:false,cleaned:false,reserved:[],extra:[],away:[],late:false,seconds:0,landed:false,phase:'intro',moves:0};
- started=false;active=0;walking=null;startTime=performance.now();sceneStart=startTime;
+ resetPassport(preserveProfile);S.profile=passportProfile?.id??null;started=false;active=passportProfile?.id??0;walking=null;startTime=performance.now();sceneStart=startTime;
  people.forEach((p,i)=>{p.x=350+i*115;p.target=p.x;p.y=565;p.flip=1});
- $('#overlay').classList.remove('hidden');$('#modal').classList.add('hidden');$('#heat').classList.add('hidden');$('#speech').classList.add('hidden');$('#toast').classList.remove('visible');$('#hotspots').innerHTML='';update();
+ $('#modal').classList.add('hidden');$('#heat').classList.add('hidden');$('#speech').classList.add('hidden');$('#toast').classList.remove('visible');$('#hotspots').innerHTML='';update();
 }
 function play(freq=420,dur=.11,type='sine',vol=.04){
  if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+dur)}catch(e){}
@@ -44,7 +44,7 @@ function toast(msg){$('#toast').textContent=msg;$('#toast').classList.add('visib
 function choose(i){if(!$('#modal').classList.contains('hidden'))return;if(walking){toast('Moment, postava právě dochází k cíli.');return}if(S.away.includes(i)){toast('Tato postava už sedí ve vlaku.');return}active=i;play(520,.07);update();if(started&&S.stage!==0&&!$('#modal').classList.contains('hidden'))return;if(started&&S.stage>0&&S.stage<6)speak(people[i].name,['„Já vím, co znamenají skoro všechny cedule.“','„Já mám kartu. Ale kdo rozumí tomu automatu?“','„Hlavně klid. A kde je bankomat?“','„Jsem rychlejší než ta fronta!“','„Můžu se podívat na ty malé nápisy?“'][i],2900)}
 function move(x){const p=people[active];p.flip=x<p.x?-1:1;p.target=Math.max(65,Math.min(W-65,x))}
 function travel(n){
- document.body.classList.remove('flying','landed');flight=null;active=n===1?0:active;S.stage=n;sceneStart=performance.now();walking=null;closeModal();$('#heat').classList.add('hidden');
+ document.body.classList.remove('flying','landed');flight=null;active=n===1?(passportProfile?.id??0):active;S.stage=n;sceneStart=performance.now();walking=null;closeModal();$('#heat').classList.add('hidden');
  people.forEach((p,i)=>{p.target=p.x=305+i*122;p.flip=1});
  if(n===1)speak('Honza','„Vítejte v Japonsku! Zaprvé: správná fronta. Zadruhé: žádná improvizace.“');
  if(n===2)speak('Eva','„Všichni máme pas. Teď potřebujeme jeny. Bankomat, nebo automat na nudle?“');
@@ -66,7 +66,7 @@ function update(){
  ['Epizoda dokončena!','Všichni dorazili do Tokia. Pokračování příště…']
  ][S.stage];
  $('#task').textContent=task[0];$('#guide').textContent=task[1];
- $('#inventory').innerHTML=['🛂 '+S.passes.length+'/5','¥ '+(S.cash.length*10000-S.suica*2000-(S.reserved.length+S.extra.length)*1500).toLocaleString('cs-CZ'),'▣ Suica '+S.suica+'/5','🎟 '+(S.reserved.length+S.extra.length)+'/5'].map(x=>'<span class="item">'+x+'</span>').join('');
+ $('#inventory').innerHTML=['🛂 '+S.passes.length+'/5','¥ '+(S.cash.length*10000+(profileIs(1)?5000:0)-S.suica*2000-(S.reserved.length+S.extra.length)*1500).toLocaleString('cs-CZ'),'▣ Suica '+S.suica+'/5','🎟 '+(S.reserved.length+S.extra.length)+'/5'].map(x=>'<span class="item">'+x+'</span>').join('');
  const party=$('#party');party.innerHTML='';
  people.forEach((p,i)=>{const b=document.createElement('button');b.className='character '+(active===i?'active ':'')+(S.away.includes(i)?'away':'');b.title=p.role;b.setAttribute('aria-label',p.name+' – '+p.role);b.innerHTML='<span class="key">'+(i+1)+'</span><canvas class="avatar" width="100" height="90"></canvas><b>'+p.name+'</b><small>'+p.short+(S.away.includes(i)?' · 🚆':'')+'</small>';b.onclick=()=>choose(i);party.append(b);let g=b.querySelector('canvas').getContext('2d');drawPerson(g,p,50,157,.83,0,false,true);});
 }
@@ -87,6 +87,7 @@ function setHot(){
 function act(item){if(walking||S.train==='depart'&&S.stage===5)return;play(600,.08);if(S.stage===0||S.stage===6){item.fn();return}move(item.x+(active-2)*38);walking={item,start:performance.now()};}
 function requireChar(ids,msg){if(ids.includes(active))return true;speak(people[active].name,msg);toast('Zkus jinou postavu (1–5).');danger();return false}
 function openModal(title,sub,screen,options,extra='',close=true){
+ sub+=passportHint(title);
  const m=$('#modal');m.classList.remove('hidden');m.innerHTML='<div class="dialog" role="dialog" aria-modal="true"><h2>'+title+'</h2><p class="sub">'+sub+'</p><div class="screen">'+screen+'</div>'+extra+'<div class="menu"></div><div class="msg" aria-live="polite"></div>'+(close?'<button class="close">Zpět do hry</button>':'')+'</div>';
  if(/ATM|Suica|指定席|特急券|JR 東日本/.test(title)){options=options.slice();for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]]}}options.forEach(o=>{const b=document.createElement('button');b.className='choice '+(o.primary?'primary':'');b.textContent=o.label;b.onclick=()=>{play(430,.08);o.action(b)};m.querySelector('.menu').append(b)});if(S.stage===5&&!S.late&&timer){m.querySelector('.dialog').insertAdjacentHTML('afterbegin','<b id="remaining">'+$('#clock').textContent+'</b>')}if(close)m.querySelector('.close').onclick=closeModal;dialogClose=close;
 }
@@ -127,7 +128,8 @@ function waitTrain(){if(!S.rhythm){memoryGame();return}if(S.cleaned){travel(5);b
  if(trainWait)return;const current=S;trainWait=true;S.train='arriving';setHot();sceneStart=performance.now();speak('Hugo','„PŘIJÍŽDÍ! A je opravdu dlouhý!“');play(130,.6,'sawtooth',.04);
  setTimeout(()=>{if(current!==S)return;if(S.stage!==4){trainWait=false;return}S.train='cleaning';sceneStart=performance.now();speak('Eva','„Všichni se uklonili a teď uklízejí celý vlak. To je choreografie!“');jingle();setTimeout(()=>{if(current!==S)return;if(S.stage!==4){trainWait=false;return}S.train='ready';S.cleaned=true;trainWait=false;update();setHot();speak('Emma','„Dveře se otevřely. A všechna sedadla se otočila najednou!“');},4200)},2600)
 }
-function beginTimer(){if(timer)clearInterval(timer);$('#heat').classList.remove('hidden');S.seconds=55;$('#clock').textContent='00:55';timer=setInterval(()=>{if($('#scenes').open)return;if(S.stage!==5||S.late){clearInterval(timer);return}S.seconds--;$('#clock').textContent='00:'+String(S.seconds).padStart(2,'0');if($('#remaining'))$('#remaining').textContent=$('#clock').textContent;if(S.seconds<=10){$('#heat').style.background=S.seconds%2?'#e65337':'#a52e32';play(680,.06,'square',.025)}if(S.seconds<=0){clearInterval(timer);timer=null;closeModal();if(S.reserved.length===3)departFirst();else{S.retries=(S.retries||0)+1;S.reserved=[];walking=null;update();setHot();briefing(true)}}},1000)}
+function formatClock(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function beginTimer(){if(timer)clearInterval(timer);$('#heat').classList.remove('hidden');S.seconds=reservationTime();$('#clock').textContent=formatClock(S.seconds);timer=setInterval(()=>{if($('#scenes').open)return;if(S.stage!==5||S.late){clearInterval(timer);return}S.seconds--;$('#clock').textContent=formatClock(S.seconds);if($('#remaining'))$('#remaining').textContent=$('#clock').textContent;if(S.seconds<=10){$('#heat').style.background=S.seconds%2?'#e65337':'#a52e32';play(680,.06,'square',.025)}if(S.seconds<=0){clearInterval(timer);timer=null;closeModal();if(S.reserved.length===3)departFirst();else{S.retries=(S.retries||0)+1;S.reserved=[];walking=null;update();setHot();briefing(true)}}},1000)}
 function reserve(){
  if(S.late){if(!requireChar([0,2],'„Vy ostatní už jste ve vlaku.“'))return;if(S.extra.includes(active)){toast('Tato místenka už je koupená.');return}reservationMenu(true);return}
  if(!requireChar([1,3,4],'„Honza studuje původní japonský návod a Tomáš má pomalejší automat. Eva, Hugo nebo Emma musí jednat!“'))return;
@@ -264,15 +266,15 @@ function tokyo(){
 function render(now){
  t=now/1000;const elapsed=Math.max(0,Math.min(.25,(now-last)/1000||.016));let dt=Math.min(.075,elapsed);last=now;
  c.clearRect(0,0,W,H);
- if(!started){printScene('cover');petals()}else if(S.stage===0)drawFlight(elapsed);
+ if(!started){if(passportProfile&&!passportStampTimer){printScene('cover');petals()}else drawCheckpoint()}else if(S.stage===0)drawFlight(elapsed);
  if(S.stage===1)gate();if(S.stage===2)arrivals();if(S.stage===3)station();if(S.stage===4)platform();if(S.stage===5)platform(true);if(S.stage===6)tokyo();
  if(S.stage>0){
  if(S.stage===6){people.forEach((p,i)=>{p.target=405+i*118;p.flip=p.x>p.target?-1:1})}
  let shown=people.map((p,i)=>({p,i})).filter(({i})=>!S.away.includes(i)&&!(S.stage===3&&S.window&&!S.age&&i===0));
  for(const {p,i} of shown){
- const dx=p.target-p.x;if(Math.abs(dx)>2)p.x+=Math.sign(dx)*Math.min(Math.abs(dx),dt*330);
+ const dx=p.target-p.x,speed=profileIs(3)&&i===3?475:330;if(Math.abs(dx)>2)p.x+=Math.sign(dx)*Math.min(Math.abs(dx),dt*speed);
  const moving=Math.abs(dx)>3;
- p.stride=(p.stride||0)+Math.min(Math.abs(dx),dt*330)*Math.PI/58;
+ p.stride=(p.stride||0)+Math.min(Math.abs(dx),dt*speed)*Math.PI/58;
  const walk=moving?p.stride:0;
  if(S.stage===6){
   const age=(now-sceneStart)/1000, dance=age>1.3&&!moving, hop=dance?Math.max(0,Math.sin(age*7.5+i*.82))*32:0;
@@ -290,7 +292,8 @@ function render(now){
  $('#loc').textContent=labels[S.stage][0];$('#jpLoc').textContent=labels[S.stage][1];
  requestAnimationFrame(render)
 }
-$('#launch').onclick=()=>startFlight(false);
+$('#launch').onclick=()=>{if(passportProfile&&!passportStampTimer)startFlight(false)};
+setupPassport();
 setupFlight();
 art.cast.addEventListener('load',update);
 $('#sound').onclick=music;
@@ -304,7 +307,10 @@ reset();requestAnimationFrame(render);
 function mapPuzzle(){
  if(!requireChar([0],'„Honzo, ten plánek vypadá jako schéma čtyř ledniček!“'))return;
  if(S.route){speak('Honza','„Cesta vede přesně po červené. Teď potřebujeme karty Suica.“');return}
- S.tiles??=[10,12,6,3,3,12,9,10,3].map(mask=>{let n=Math.floor(Math.random()*4);while(n--)mask=rotate(mask);return mask});
+ if(!S.tiles){
+  S.tiles=[10,12,6,3,3,12,9,10,3].map(mask=>{let n=Math.floor(Math.random()*4);while(n--)mask=rotate(mask);return mask});
+  if(profileIs(4)){S.tiles[1]=12;S.tiles[4]=3;S.emmaMapHelp=true}
+ }
  function rotate(m){return (m*2)%16+(m>>3)}
  const symbols={3:'└',6:'┌',12:'┐',9:'┘',5:'│',10:'─'};
  openModal('Roztržená mapa','Honza složil mapu z devíti útržků. Klikáním otáčej dílky. Spoj levý okraj nahoře s pravým okrajem dole.','成田 Narita ↔ 東京 Tokio',[
@@ -326,14 +332,14 @@ function mapPuzzle(){
   }return false
  }
  S.tiles.forEach((m,i)=>{
-  const b=document.createElement('button');b.className='tile';grid.append(b);
+  const b=document.createElement('button');b.className='tile';if(S.emmaMapHelp&&[1,4].includes(i))b.classList.add('emma-hint');grid.append(b);
   function paint(){
    b.replaceChildren();
    for(const [mask,dir] of [[1,'n'],[2,'e'],[4,'s'],[8,'w']])if(S.tiles[i]&mask){let rail=document.createElement('i');rail.className=dir;b.append(rail)}
    b.setAttribute('aria-label','Dílek '+(i+1)+' '+symbols[S.tiles[i]])
   }
-  paint();b.onclick=()=>{S.tiles[i]=rotate(S.tiles[i]);paint();trace();play(380+i*32,.1)}
- });trace()
+  paint();b.onclick=()=>{b.classList.remove('emma-hint');S.tiles[i]=rotate(S.tiles[i]);paint();trace();play(380+i*32,.1)}
+ });trace();if(S.emmaMapHelp)$('#modal .msg').textContent='Emma už natočila dva označené dílky správně.'
 }
 function memoryGame(){
  if(!requireChar([3],'„Hugo si pamatuje i znělku mikrovlnky. Ať to zkusí on!“'))return;
@@ -361,7 +367,7 @@ function memoryGame(){
  }
 }
 function briefing(retry=false){
- openModal(retry?'Ještě jeden pokus':'Posledních 55 sekund',retry?'Vlak odjel. Vrať čas na začátek nákupu místenek. Ostatní úkoly zůstávají hotové.':'Suica nestačí! Přepínej mezi Evou, Emmou a Hugem. Každý potřebuje místenku do Tokia. Čas začne až po stisknutí tlačítka.',
+ openModal(retry?'Ještě jeden pokus':'Posledních '+reservationTime()+' sekund',retry?'Vlak odjel. Vrať čas na začátek nákupu místenek. Ostatní úkoly zůstávají hotové.':'Suica nestačí! Přepínej mezi Evou, Emmou a Hugem. Každý potřebuje místenku do Tokia. Čas začne až po stisknutí tlačítka.',
  'Vůz 3 · Řada 7<br>A je u okna, B uprostřed, C u uličky.<br>Emma fotí krajinu, Eva potřebuje do uličky. Hugo sedí mezi nimi.',
  [{label:retry?'Vrátit čas':'Spustit odpočet',primary:true,action:()=>{closeModal();choose(1);beginTimer()}}],'',false);
 }

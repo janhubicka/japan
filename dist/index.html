@@ -6,9 +6,9 @@
 <meta name="description" content="Pět cestovatelů, jedno letiště a záhadný automat. Animovaná dobrodružná hra.">
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="cover">
+<body class="cover checkpoint">
 <main id="game">
-<header><div class="brand"><div class="mark">日<span>✦</span></div><div><h1>Hubičkatour <em>v Japonsku</em></h1><p>成田空港 &nbsp;·&nbsp; Epizoda 1: Narita</p></div></div><div class="header-right"><div id="progress"><div id="chapter">Přílet</div><div id="dots"></div></div><button id="egg" class="icon hidden" aria-label="Výběr scény">🥚</button><button id="sound" class="icon" aria-label="Zapnout zvuk">♫ <span>Zapnout hudbu</span></button><button id="restart" class="icon" aria-label="Začít znovu">↻</button></div></header>
+<header><div class="brand"><div class="mark">日<span>✦</span></div><div><h1>Hubičkatour <em>v Japonsku</em></h1><p>成田空港 &nbsp;·&nbsp; Epizoda 1: Narita</p></div></div><div class="header-right"><span id="profileTag" class="hidden"></span><div id="progress"><div id="chapter">Přílet</div><div id="dots"></div></div><button id="egg" class="icon hidden" aria-label="Výběr scény">🥚</button><button id="sound" class="icon" aria-label="Zapnout zvuk">♫ <span>Zapnout hudbu</span></button><button id="restart" class="icon" aria-label="Začít znovu">↻</button></div></header>
 <section class="stage">
 <canvas id="scene" width="1280" height="720" aria-label="Animované letiště Narita"></canvas>
 <div id="sceneLabel"><b id="loc">NARITA • RWY 16R</b><span id="jpLoc">成田国際空港</span></div>
@@ -16,8 +16,20 @@
 <div id="hotspots"></div>
 <div id="toast" aria-live="polite"></div>
 <div id="speech" class="hidden"><div id="speaker"></div><div id="say"></div></div>
-<div id="overlay" class="overlay">
-<div class="startcard"><div class="eyebrow"><b>日本</b> EPIZODA 1 &nbsp;·&nbsp; 成田空港</div><div class="title">Hubičkatour<br><i>v Japonsku</i></div><div class="episode">Narita, máme problém!</div><button id="launch">Začít dobrodružství <span>▶</span></button></div>
+<div id="checkpoint">
+<form id="passportForm" class="passport-card">
+ <div class="passport-location"><span lang="ar">أبو ظبي</span><span>ABU DHABI · AUH</span></div>
+ <h1>Pasová kontrola</h1>
+ <p class="passport-dialogue">„Pas, prosím… Moment. Tentokrát chceme <strong>heslo!</strong>“</p>
+ <label for="passportPassword">Herní heslo</label>
+ <div class="passport-row"><input id="passportPassword" name="game-passphrase" type="password" placeholder="Zadej heslo" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" required><button id="passportSubmit" type="submit">Předložit</button></div>
+ <p id="passportMessage" role="status" aria-live="polite"></p>
+ <div class="passport-foot"><span>ODLETY / DEPARTURES</span><b>AUH → NRT</b></div>
+ <div id="passportStamp" class="hidden" aria-hidden="true">VSTUP POVOLEN<br><small>APPROVED</small></div>
+</form>
+</div>
+<div id="overlay" class="overlay hidden">
+<div class="startcard"><div class="eyebrow"><b>日本</b> EPIZODA 1 &nbsp;·&nbsp; 成田空港</div><div class="title">Hubičkatour<br><i>v Japonsku</i></div><div class="episode">Narita, máme problém!</div><div class="profile-ticket"><b id="profileTitle"></b><span id="profilePerk"></span></div><button id="launch">Začít dobrodružství <span>▶</span></button></div>
 </div>
 <div id="modal" class="hidden"></div>
 </section>
@@ -29,5 +41,5 @@
 </section>
 <div class="footer"><span><kbd>1</kbd>–<kbd>5</kbd> Přepnout &nbsp; <kbd>←</kbd><kbd>→</kbd> Pohyb &nbsp; <kbd>Enter</kbd> Použít</span><span>成田 → 東京 &nbsp; ♡ &nbsp; Hubičkatour</span></div>
 </main>
-<script src="music.js"></script><script src="flight.js"></script><script src="comedy.js"></script><script src="game.js"></script>
+<script src="music.js"></script><script src="flight.js"></script><script src="comedy.js"></script><script src="prologue.js"></script><script src="game.js"></script>
 </body></html>

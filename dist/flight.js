@@ -47,7 +47,7 @@ function setupFlight(){
  $('#egg').onclick=()=>{steer(0);picker.showModal()};
  picker.querySelector('.close').onclick=()=>picker.close();
  window.addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||picker.open)return;
+  if(!passportProfile||passportStampTimer||e.target instanceof HTMLInputElement||e.ctrlKey||e.altKey||e.metaKey||picker.open)return;
   if(!e.repeat&&e.key.length===1){code=(code+e.key.toLowerCase()).slice(-3);if(code==='egg'){$('#egg').classList.remove('hidden');play(987,.2)}}
   if(!flight||flight.done)return;
   if(['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key)){
@@ -67,7 +67,7 @@ function setupFlight(){
  $('#pause').onclick=pauseFlight
 }
 function jump(id){
- reset();if(!id)return;
+ if(!passportProfile)return;reset(true);if(!id)return;
  if(id<3){startFlight(id===2);return}
  document.body.classList.remove('cover');started=true;$('#overlay').classList.add('hidden');
  if(id>=4){S.correctLine=true;S.passes=[0,1,2,3,4]}
@@ -114,7 +114,8 @@ function fly(dt){
   return
  }
  f.time+=dt;f.shock=Math.max(0,f.shock-dt);
- f.pos+=clamp(control-f.pos,-dt*2.7,dt*2.7);
+ const agility=profileIs(2)?3.65:2.7;
+ f.pos+=clamp(control-f.pos,-dt*agility,dt*agility);
  const glide=f.approach&&ground-f.y<62&&Math.abs(f.pos)<.04?24:0;
  f.v+=(glide+f.pos*(f.approach?100:208)-f.v)*(1-Math.exp(-dt*5));
  f.y+=f.v*dt;

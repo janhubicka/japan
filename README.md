@@ -50,3 +50,31 @@ The ATM and Suica mistakes now play short, skippable animated comic cutaways
 in `dist/comedy.js`; these do not withdraw money or buy unwanted tickets.
 The Tokyo scene ends the episode with the five travellers reuniting, dancing,
 fireworks, confetti and a victory fanfare (with sound enabled).
+
+## Abu Dhabi prologue
+
+The first screen is a fictional passport booth. Enter one of the game passwords:
+`Honza`, `Eva`, `Tomas`, `Hugo`, or `Ema` (case-insensitive; Tomáš and
+Emma also work). Only then does the main title appear. The choice lasts for the
+whole episode, including retries and debug-scene jumps; restart chooses a new
+route. All five characters remain playable.
+
+- Honza: extra Japanese menu hints.
+- Eva: 5,000 yen reserve and an ATM amount hint.
+- Tomáš: faster aircraft weight-shift response.
+- Hugo: faster walking and 70 rather than 55 seconds for the reservation rush.
+- Ema: two route-map pieces already in their correct orientations.
+
+This is a fictional gameplay password, **not website authentication**. The
+typed text is not transmitted or saved. It does not restrict access to the
+source code or protect private information.
+
+## GitHub Pages
+
+In the public GitHub repository, open **Settings → Pages**. Set **Source** to
+**Deploy from a branch**, select branch **main**, folder **/(root)**, and Save.
+The root `index.html` redirects to `dist/`, where the playable game and all
+assets live. No build command or custom domain is required.
+
+Once Pages finishes publishing, play at:
+https://janhubicka.github.io/japan/
