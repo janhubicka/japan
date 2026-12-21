@@ -1,0 +1,55 @@
+// "Narita Sunrise" — an original 32-bar instrumental for Web Audio.
+// Sixteenth-note transport. Schedule ahead on the audio clock to keep sync.
+const music=(()=>{
+ let bus,echo,noise,clock,beat=0,next=0,ctx,send;
+ const pitch=m=>440*2**((m-69)/12);
+ const verse=[[53,57,60,64],[55,59,62,65],[52,55,59,62],[57,60,64,67],[50,53,57,60],[55,59,62,69],[48,52,55,59],[57,61,64,67]];
+ const hook=[[53,57,60,64],[55,59,62,65],[52,55,59,62],[57,60,64,67],[53,57,60,64],[55,59,62,65],[48,52,55,59],[48,52,55,62]];
+ const tune=[
+ [0,69,3,72,6,74,10,76,14,72],[0,71,4,67,7,69,12,71],
+ [0,67,3,71,6,74,10,76,14,79],[0,76,6,72,10,69],
+ [0,65,3,69,6,72,12,74],[0,71,4,74,7,76,10,74,14,71],
+ [0,72,6,67,10,64],[2,69,6,73,10,76,14,79],
+ [0,81,3,79,6,76,8,77,11,76,14,72],[0,74,4,79,7,76,10,74,14,71],
+ [0,76,3,74,6,71,8,72,11,74,14,76],[0,79,5,76,8,72,11,69,14,72],
+ [0,77,3,76,6,72,9,69,12,72,14,76],[0,74,3,71,6,67,8,74,11,76,14,79],
+ [0,84,6,79,10,76,14,74],[0,72,8,67,10,69,12,71,14,72]];
+ function voice(m,when,duration,volume,type='triangle',tail=.07,det=0){
+  let osc=ctx.createOscillator(),env=ctx.createGain();osc.type=type;osc.frequency.value=pitch(m);osc.detune.value=det;
+  env.gain.setValueAtTime(.0001,when);env.gain.exponentialRampToValueAtTime(volume,when+.009);env.gain.exponentialRampToValueAtTime(volume*.52,when+duration*.75);env.gain.exponentialRampToValueAtTime(.0001,when+duration+tail);
+  osc.connect(env);env.connect(bus);if(m>=65)env.connect(send);osc.start(when);osc.stop(when+duration+tail+.01)
+ }
+ function drum(when,kick,vol,len,cut){
+  let a=kick?ctx.createOscillator():ctx.createBufferSource(),g=ctx.createGain();
+  if(kick){a.frequency.setValueAtTime(148,when);a.frequency.exponentialRampToValueAtTime(47,when+.086);a.connect(g)}
+  else{a.buffer=noise;let f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=cut;a.connect(f);f.connect(g)}
+  g.gain.setValueAtTime(vol,when);g.gain.exponentialRampToValueAtTime(.0001,when+len);g.connect(bus);a.start(when);a.stop(when+len)
+ }
+ function step(when){
+  let bar=Math.floor(beat/16)%32,i=beat%16,rush=S.stage===5&&!S.late,chorus=rush||bar>=16||S.stage===6;
+  let b=bar%8,ch=(chorus?hook:verse)[b],d=15/(rush?150:chorus?138:128),row=tune[b+(chorus?8:0)];
+  if(i===0||i===6||i===10||chorus&&i===14)ch.forEach((m,j)=>voice(m+12,when+j*.009,d*(i?1.5:3.75),.057,'triangle',.17));
+  if([0,3,6,8,11,14].includes(i))voice(ch[0]-12+(i===3||i===11?12:0),when,d*1.6,.18,'triangle');
+  for(let k=0;k<row.length;k+=2)if(i===row[k]){
+   let m=row[k+1],len=((row[k+2]??16)-i)*d*.82;
+   voice(m,when,len,.119,'triangle',.14);voice(m+12,when,.095,.028,'sine',.09);
+   if(chorus)voice(m,when,len,.026,'square',.08,5)
+  }
+  if(i%2===0&&bar%16>=8)voice(ch[(i/2)%4]+12,when,d*.8,.045,'sine',.16);
+  if(i===0||i===8||i===6||chorus&&i===12)drum(when,true,.32,.23);
+  if(i===4||i===12||b===7&&i>=14){drum(when,false,.115,.16,1200);voice(50,when,.065,.09)}
+  if(i%2===0||rush&&i%4===3)drum(when,false,i%4===2?.046:.022,i===14?.13:.047,7500);
+  beat++;next+=d
+ }
+ function pump(){if(next<ctx.currentTime)next=ctx.currentTime+.03;while(next<ctx.currentTime+.14)step(next)}
+ return function toggle(){
+  if(!bus){
+   ctx=audio??=new AudioContext();bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination);
+   noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);let v=noise.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1;
+   echo=ctx.createDelay();echo.delayTime.value=.34;send=ctx.createGain();send.gain.value=.18;send.connect(echo);echo.connect(bus);
+  }
+  ctx.resume();sound=!sound;clearInterval(clock);bus.gain.setTargetAtTime(sound?.48:0,ctx.currentTime,.045);
+  if(sound){next=ctx.currentTime+.04;pump();clock=setInterval(pump,30)}
+  let button=$('#sound');button.setAttribute('aria-pressed',String(sound));button.setAttribute('aria-label',sound?'Vypnout zvuk':'Zapnout zvuk');button.innerHTML='♫ <span>'+(sound?'Hudba zapnuta':'Zapnout hudbu')+'</span>';
+ }
+})();

@@ -6,9 +6,9 @@
 <meta name="description" content="Pět cestovatelů, jedno letiště a záhadný automat. Animovaná dobrodružná hra.">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="cover">
 <main id="game">
-<header><div class="brand"><div class="mark">日<span>✦</span></div><div><h1>Hubičkatour <em>v Japonsku</em></h1><p>成田空港 &nbsp;·&nbsp; Epizoda 1: Narita</p></div></div><div class="header-right"><div id="progress"><div id="chapter">Přílet</div><div id="dots"></div></div><button id="sound" class="icon" aria-label="Zapnout zvuk">♫ <span>Vypnuto</span></button><button id="restart" class="icon" aria-label="Začít znovu">↻</button></div></header>
+<header><div class="brand"><div class="mark">日<span>✦</span></div><div><h1>Hubičkatour <em>v Japonsku</em></h1><p>成田空港 &nbsp;·&nbsp; Epizoda 1: Narita</p></div></div><div class="header-right"><div id="progress"><div id="chapter">Přílet</div><div id="dots"></div></div><button id="sound" class="icon" aria-label="Zapnout zvuk">♫ <span>Zapnout hudbu</span></button><button id="restart" class="icon" aria-label="Začít znovu">↻</button></div></header>
 <section class="stage">
 <canvas id="scene" width="1280" height="720" aria-label="Animované letiště Narita"></canvas>
 <div id="sceneLabel"><b id="loc">NARITA • RWY 16R</b><span id="jpLoc">成田国際空港</span></div>
@@ -17,7 +17,7 @@
 <div id="toast" aria-live="polite"></div>
 <div id="speech" class="hidden"><div id="speaker"></div><div id="say"></div></div>
 <div id="overlay" class="overlay">
-<div class="startcard"><div class="eyebrow">JAPONSKO · 旅の始まり</div><div class="title">Hubičkatour<br><i>v Japonsku</i><span>✦</span></div><div class="episode">EPIZODA 1 &nbsp; / &nbsp; NARITA, MÁME PROBLÉM!</div><p>Pět batůžků. Jeden vlak. Příliš mnoho tlačítek.</p><button id="launch">Zahájit dobrodružství <span>▶</span></button><small>Interaktivní kreslené dobrodružství</small></div>
+<div class="startcard"><div class="eyebrow"><b>日本</b> EPIZODA 1 &nbsp;·&nbsp; 成田空港</div><div class="title">Hubičkatour<br><i>v Japonsku</i></div><div class="episode">Narita, máme problém!</div><button id="launch">Začít dobrodružství <span>▶</span></button></div>
 </div>
 <div id="modal" class="hidden"></div>
 </section>
@@ -27,5 +27,5 @@
 </section>
 <div class="footer"><span><kbd>1</kbd>–<kbd>5</kbd> Přepnout &nbsp; <kbd>←</kbd><kbd>→</kbd> Pohyb &nbsp; <kbd>Enter</kbd> Použít</span><span>成田 → 東京 &nbsp; ♡ &nbsp; Hubičkatour</span></div>
 </main>
-<script src="game.js"></script>
+<script src="music.js"></script><script src="game.js"></script>
 </body></html>

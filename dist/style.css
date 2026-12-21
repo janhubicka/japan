@@ -28,3 +28,33 @@ canvas{width:100%;height:100%;display:block}
 @media(min-width:741px) and (min-height:640px){#game{width:min(1440px,100%,calc((100dvh - 244px)*16/9 + 48px))}}
 @media(max-width:740px){.stage{aspect-ratio:16/9}}
 @media(max-width:430px){.stage{aspect-ratio:16/10}.dialog .sub{font-size:11px}.dialog h2{font-size:18px}.dialog .msg{font-size:11px}.dialog .choice{font-size:11px}}
+/* The title print is a full, uncropped 16:9 panel. */
+body{background:#102b3c;color:#fff4db}
+body.cover{background:#102b3c}
+.cover #game{width:min(100%,177.7778dvh);padding:0;position:relative}
+.cover .deck,.cover .footer,.cover .brand,.cover #progress,.cover #restart,.cover #sceneLabel{display:none}
+.cover header{position:absolute;z-index:10;right:2%;top:3%;margin:0}
+.cover .stage{aspect-ratio:16/9;border:0;border-radius:0;box-shadow:none;container-type:inline-size}
+.overlay{background:none;display:block}
+.startcard{position:absolute;top:10%;left:5.2%;margin:0;padding:0;text-shadow:none;color:#102f47}
+.eyebrow{display:flex;align-items:center;gap:1cqw;font-size:1.16cqw;color:#15344c;letter-spacing:.16em}
+.eyebrow b{border:2px solid #a83220;color:#a83220;font:900 1.65cqw serif;padding:.18em;transform:rotate(-5deg);letter-spacing:0}
+.title{font-family:Georgia,'Times New Roman',serif;color:#102f47;font-size:7.45cqw;line-height:.92;letter-spacing:-.062em;margin:1.5cqw 0 1.6cqw;text-shadow:0 .12ex #fbe0ad}
+.title i{color:#ab301e;font-style:italic}
+.episode{background:none;box-shadow:none;transform:none;padding:0;display:block;font:italic 700 2.25cqw Georgia,serif;letter-spacing:-.03em}
+.startcard button{margin-top:2cqw;background:#b63020;border:2px solid #7d281f;border-radius:4px;color:#fff3d4;box-shadow:0 .3cqw #74271e,inset 0 0 0 2px #e77e54;font-size:1.48cqw;padding:1.05cqw 1.8cqw;letter-spacing:.02em}
+.startcard button span{color:#ffdc95}.startcard button:hover{background:#96271b}
+.icon{color:#ffeac4;background:#11354b;border-color:#e4bd7c;border-radius:5px}
+.cover #sound{font-size:clamp(12px,1.35vw,22px)}.cover #sound span{display:inline}
+.mission,.party,.character,.stage,.dialog,.hot{border-radius:5px}
+.stage{border-color:#b39560}.party,.mission{background:#153b4d;border-color:#795f3f}
+.character.active{background:#92412e}.character.active small{color:#ffe6bb}
+.hot{background:#fff0c8;border-color:#592c24;box-shadow:0 3px #592c24}
+.dialog{background:#fff0cb;border-color:#17374a}.dialog .screen{background:#e2ebd5}.dialog .sub{color:#424a44}
+#remaining{float:right;background:#ae3929;color:#fff3d0;padding:5px 10px;font-variant-numeric:tabular-nums}
+.route{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:10px auto;max-width:235px}
+.tile{border:2px solid #173748;background:#fdf8e8;color:#19495b;font:700 33px/1 monospace;padding:6px;border-radius:5px}
+.tile.on{background:#ffcb78;color:#a4352a}.tile:disabled{background:#25475a;color:white}
+.note{font-size:24px;padding:12px 0}.note.flash{color:white;background:#ad3525;box-shadow:0 0 16px #fa9e47;transform:scale(1.05)}
+#phrase{text-align:center;letter-spacing:.2em;font-size:22px;min-height:32px}
+@media(max-width:740px){.cover .icon{padding:4px 6px}.cover #sound span{font-size:10px}.startcard button{font-size:max(11px,1.5cqw)}.eyebrow{font-size:max(9px,1.16cqw)}.episode{font-size:max(12px,2.25cqw)}.cover .startcard{top:6%}.cover .title{font-size:7.7cqw}.cover .eyebrow b{border-width:1px}#modal{position:fixed;z-index:20;padding:12px}.stage:has(#modal:not(.hidden)){isolation:auto;overflow:visible}.dialog{max-height:90dvh}.dialog .choice{font-size:15px;min-height:42px}.dialog .sub{font-size:14px}.dialog .msg{font-size:14px}.hot{font-size:11px}}

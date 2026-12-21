@@ -24,3 +24,9 @@ The airport and ticket machines are fictional cartoon approximations, not travel
 - `dist/index.html`: game shell
 - `dist/style.css`: responsive UI
 - `dist/game.js`: original canvas animation, scene rendering, character controls and puzzles
+
+## Woodblock edition
+
+The four WebP illustrations are original AI-generated ukiyo-e-inspired scenery. The animated travellers, petals, trains and fireworks are drawn on the canvas. Honza reconstructs a shuffled map, Hugo repeats a five-note station chime (also shown visually), and the group solves seating clues. A missed departure restarts just the reservation round.
+
+The music button starts or stops “Narita Sunrise”, an original synthesized instrumental in `dist/music.js`. The tempo increases during the reservation rush. All audio runs locally using Web Audio.
