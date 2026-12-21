@@ -1,6 +1,10 @@
 'use strict';
 let flight=null, control=0;
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+const STORM_END=30, LAND_END=46, HAZARD_SPEED=425;
+// Pairs leave a deliberate safe lane. Alternating gates require active steering.
+const weather=[[3,267],[4.8,110,1],[4.8,253],[6.8,282,1],[6.8,414],[8.7,119],[10.4,366,1],[12.1,115],[12.1,247,1],[14.1,282],[14.1,410,1],[16,230],[17.7,111,1],[17.7,373],[19.4,270,1],[21.1,102],[21.1,247],[23.1,282,1],[23.1,419],[25,195,1],[26.7,382],[28.3,118],[28.3,274,1]];
+const passengerBoxes=[[0,0,188,362],[190,0,165,362],[356,0,181,362],[538,0,183,362],[722,0,182,362],[905,0,181,362]];
 function traveller(g,i,x,y,s,step=0,selected=false,portrait=false,face=1){
  const atlas=art.cast;if(!atlas.naturalWidth)return;
  const side=!!step&&!portrait,mid=(side?[74,214,345,479,614]:[81,217,349,483,620])[i]*1983/700;
@@ -91,8 +95,8 @@ function startFlight(approach=false,hits=0){
  document.body.classList.remove('landed');started=true;active=2;document.body.classList.remove('cover');document.body.classList.add('flying');
  $('#overlay').classList.add('hidden');$('#speech').classList.add('hidden');$('#hotspots').innerHTML='';hot=[];
  S.stage=0;S.landed=false;
- flight={paused:true,done:false,time:approach?23:0,y:approach?208:267,v:0,pos:0,approach,hits,shock:0,roll:0,
- hazards:[[4,264],[7.3,171,1],[10.6,365],[13.9,271,1],[17.2,116],[20.5,369,1]].map(([at,y,vortex])=>({at,y,vortex,hit:false}))};
+ flight={paused:true,done:false,time:approach?STORM_END:0,y:approach?208:267,v:0,pos:0,approach,hits,shock:0,roll:0,exiting:false,exit:0,
+ hazards:weather.map(([at,y,vortex])=>({at,y,vortex,hit:false}))};
  update();$('#chapter').textContent=approach?'Přistání':'Bouře';flightBrief(approach?'Narita na dohled':'Bouře nad Pacifikem')
 }
 function miss(title,reason){
@@ -102,33 +106,38 @@ function miss(title,reason){
 }
 const ground=438;
 function fly(dt){
- const f=flight;if(f.paused||$('#scenes').open)return;
- if(f.done){f.roll=Math.min(1,f.roll+dt*.44);return}
+ const f=flight;if(!f||f.paused||$('#scenes').open)return;
+ if(f.done){
+  f.roll=Math.min(1,f.roll+dt*.44);
+  f.shock=Math.max(0,f.shock-dt*2);
+  if(f.exiting&&f.roll>=1){f.exit+=dt;if(f.exit>=5.1){travel(1);return}}
+  return
+ }
  f.time+=dt;f.shock=Math.max(0,f.shock-dt);
  f.pos+=clamp(control-f.pos,-dt*2.7,dt*2.7);
  const glide=f.approach&&ground-f.y<62&&Math.abs(f.pos)<.04?24:0;
- f.v+=(glide+f.pos*(f.approach?100:168)-f.v)*(1-Math.exp(-dt*5));
+ f.v+=(glide+f.pos*(f.approach?100:208)-f.v)*(1-Math.exp(-dt*5));
  f.y+=f.v*dt;
  if(f.y<85){f.y=85;f.v=Math.max(0,f.v)}
  if(!f.approach){
   if(f.y>438){f.y=438;f.v=Math.min(0,f.v)}
   for(const h of f.hazards){
-   if(!h.hit&&Math.hypot((h.at-f.time)*230/191,(h.y-f.y)/(h.vortex?80:87))<1){
+   if(!h.hit&&Math.hypot((h.at-f.time)*HAZARD_SPEED/191,(h.y-f.y)/(h.vortex?80:87))<1){
     h.hit=true;f.shock=1.65;f.hits++;f.v=f.y>245?-170:170;danger();play(62,.65,'sawtooth',.07);
    }
   }
   if(f.hits>=3&&f.shock<.58){miss('Kabina vzhůru nohama','Tři zásahy. Nad mrakem i pod ním je místo. Střídej krátké běhy a návraty do středu.');return}
-  if(f.time>=23){f.approach=true;f.y=Math.min(f.y,320);f.v=0;f.pos=0;steer(0);$('#chapter').textContent='Přistání';play(740,.2)}
+  if(f.time>=STORM_END){f.approach=true;f.y=Math.min(f.y,320);f.v=0;f.pos=0;steer(0);$('#chapter').textContent='Přistání';play(740,.2)}
  }else{
   if(f.y>=ground){
    f.y=ground;
    if(f.v>60){miss('Tvrdé přistání','Klesání '+(f.v/20).toFixed(1)+' m/s. Uvolni šipku asi 3 metry nad dráhou. Pak už jen krátce ťukni dopředu.');return}
-   f.speed=f.v;f.done=true;document.body.classList.add('landed');f.v=0;steer(0);S.landed=true;jingle();setHot();$('#chapter').textContent='Narita';
-  }else if(f.time>=39)miss('Dráha je za námi','Tomáš zůstal příliš dlouho u ocasní části. Drž šipku doprava, dokud nebudeš těsně nad zemí.')
+   f.speed=f.v;f.done=true;document.body.classList.add('landed');f.v=0;f.shock=0;steer(0);S.landed=true;S.flightHits=f.hits;jingle();setHot();$('#chapter').textContent='Narita';
+  }else if(f.time>=LAND_END)miss('Dráha je za námi','Tomáš zůstal příliš dlouho u ocasní části. Drž šipku doprava, dokud nebudeš těsně nad zemí.')
  }
 }
 function obstacle(h){
- const x=315+(h.at-flight.time)*230;if(x<-140||x>1450)return;
+ const x=315+(h.at-flight.time)*HAZARD_SPEED;if(x<-140||x>1450)return;
  c.save();c.translate(x,h.y);if(h.hit)c.globalAlpha=.32;
  if(h.vortex){
   c.fillStyle='#cf451a66';ellipse(c,0,0,94,67,'#a2351ebb','#ffbb63',3);
@@ -146,37 +155,115 @@ function obstacle(h){
  }
  c.restore()
 }
+function disembark(){
+ const f=flight;if(!f||!f.done||f.exiting)return;
+ f.exiting=true;f.exit=0;steer(0);setHot();
+ $('#task').textContent='Všichni vystupují';$('#guide').textContent='Letadlo zastavilo. Nejdříve batůžky, potom do terminálu.';
+ play(523,.3);play(784,.35);
+}
 function cabin(f){
- c.save();c.beginPath();c.rect(0,540,W,180);c.clip();c.fillStyle='#102939';c.fillRect(0,540,W,180);
- round(c,25,550,1230,157,48,'#eed3a5','#091c31',5);
- for(let i=0;i<16;i++){
-  round(c,70+i*74,572,40,52,15,'#937f62','#4b4c4a',2);
-  round(c,74+i*74,576,32,44,12,f.approach?'#ffa36e':'#46778f','#fff0c7',3)
+ c.save();c.beginPath();c.rect(0,529,W,191);c.clip();c.fillStyle='#102939';c.fillRect(0,529,W,191);
+ round(c,22,537,1236,174,42,'#e7d2ab','#091c31',5);
+ // Cabin section with all seat backs aft (left) and armrests pointing to the nose.
+ round(c,53,548,1174,18,8,'#a49e88','#6a736e',2);
+ for(let i=0;i<12;i++){
+  const x=88+i*98;
+  round(c,x,573,51,43,13,'#937f62','#4b4c4a',2);
+  round(c,x+4,577,43,35,10,f.approach?'#ffc597':'#57899a','#fff0c7',2);
+  line(c,[[x+9,585],[x+40,585]],'#ffffff88',2);
  }
- c.fillStyle='#455464';c.fillRect(52,682,1176,13);
- for(let x of [203,333,926,1068]){
-  round(c,x-26,625,52,58,8,'#315069','#102d43',3);round(c,x-23,624,46,16,5,'#fff3cf','#102d43',2)
- }
- const intensity=Math.min(1,f.shock*2);
+ c.fillStyle='#646e75';c.fillRect(53,674,1174,24);
+ line(c,[[55,695],[1227,695]],'#304751',3);
+ const seats=Array.from({length:11},(_,i)=>85+i*98);
+ const family=new Map([[0,0],[1,1],[4,3],[5,4]]),npc=[0,0,0,1,0,0,2,3,4,5,0];
+ const intensity=f.done?0:Math.min(1,f.shock*2);
  function tossed(i,x,y,fn){
   const u=(1.65-f.shock)*(4.7+i*.37);
-  c.save();c.translate(x+Math.sin(u*1.4)*intensity*68,y-Math.abs(Math.sin(u))*intensity*(i>=5?82:36));
-  c.rotate(Math.sin(u*1.75)*intensity*(i>=5?2.8:.94));fn();c.restore()
+  c.save();c.translate(x+Math.sin(u*1.4)*intensity*52,y-Math.abs(Math.sin(u))*intensity*(i>=14?92:35));
+  c.rotate(Math.sin(u*1.75)*intensity*(i>=14?2.8:.94));fn();c.restore()
  }
- for(let [i,x] of [[0,203],[1,333],[3,926],[4,1068]])tossed(i,x,634,()=>traveller(c,i,0,46,.49*people[i].scale));
- for(let k=0;k<4;k++)tossed(5+k,[112,420,837,1168][k],663,()=>{
-  if(k%2){round(c,-10,-14,20,25,3,'#fff3d4','#293540',2);round(c,-13,-15,26,6,2,'#954638');txt(c,'茶',0,6,12,'#853b24',800,'center')}
-  else{round(c,-10,-23,20,10,4,null,C.ink,3);round(c,-22,-16,44,30,4,k?'#b74636':'#50837d');line(c,[[-11,-14],[-11,12]],'#f7c66e',4)}
+ function seat(x){
+  // Slightly reclined high back; seat cushion and legs face the front.
+  round(c,x-9,653,62,13,5,'#34536b','#1d3547',2);
+  c.save();c.translate(x-8,653);c.rotate(-.16);round(c,-10,-55,19,57,6,'#34536b','#18384c',2);round(c,-11,-56,20,13,4,'#fff2d6','#18384c',1.8);c.restore();
+  line(c,[[x+1,665],[x+1,675],[x+49,675],[x+49,664]],'#48585c',5)
+ }
+ for(let x of seats)seat(x);
+  // NPC and family travellers stand up and file down the aisle, never through the seat backs.
+ const exitWalk=(i,x,d)=>{let progress=f.exit-d;if(progress<=0)return null;return {x:x+Math.max(0,progress-.28)*390,y:674+clamp(progress/.28,0,1)*18}};
+ for(let [k,x] of seats.entries()){
+  const i=family.get(k),q=exitWalk(k,x+25,.65+k*.18);
+  if(f.exiting&&q){
+   if(q.x<1305&&i!==undefined)traveller(c,i,q.x,q.y,.49*people[i].scale,t*13+.001,false,false,1);
+   else if(q.x<1305)walkingPassenger(q.x,q.y,npc[k],t*13);
+   continue
+  }
+  tossed(k,x+13,676,()=>{
+   if(i!==undefined)seatedTraveller(i,0,0,.49*people[i].scale);
+   else passengerSprite(npc[k],0,0,78)
+  });
+  // Armrest in foreground.
+  round(c,x+4,642,48,8,4,'#5d7d8a','#1d3547',2);
+ }
+ for(let k=0;k<4;k++)if(!f.exiting)tossed(14+k,[202,447,840,1138][k],687,()=>{
+  if(k%2){round(c,-7,-13,15,20,3,'#fff3d4','#293540',2);round(c,-9,-14,19,5,2,'#954638');txt(c,'茶',0,4,10,'#853b24',800,'center')}
+  else{round(c,-8,-19,16,8,3,null,C.ink,2);round(c,-17,-13,34,25,4,k?'#b74636':'#50837d');line(c,[[-8,-10],[-8,10]],'#f7c66e',3)}
  });
  const x=640+f.pos*456;
- tossed(2,x,634,()=>traveller(c,2,0,49,.55,Math.abs(control-f.pos)>.025?t*15+.001:0,false,false,Math.sign(control-f.pos)||1));
- poly(c,[[x-9,555],[x+9,555],[x,569]],'#ffb533','#412823',2);
- txt(c,'ZÁĎ',51,578,15,'#173547',900);txt(c,'PŘÍĎ',1226,578,15,'#173547',900,'right');c.restore()
+ if(f.exiting){
+  const q=exitWalk(11,x,.2);
+  if(!q||q.x<1305)traveller(c,2,q?q.x:x,692,.55,q?t*13+.001:0,false,false,1);
+  // Passenger door and illuminated exit sign.
+  round(c,1194,570,45,106,11,'#223b4a','#a7b3b0',3);round(c,1200,575,33,96,7,'#aad4cc','#2b5857',2);
+  txt(c,'EXIT →',1176,564,14,'#218366',900,'right');
+ }else{
+  const moving=!f.done&&Math.abs(control-f.pos)>.025;
+  tossed(2,x,694,()=>traveller(c,2,0,0,.55,moving?t*15+.001:0,false,false,Math.sign(control-f.pos)||1));
+  if(!f.done)poly(c,[[x-9,541],[x+9,541],[x,555]],'#ffb533','#412823',2)
+ }
+ txt(c,'ZÁĎ',55,567,13,'#173547',900);txt(c,'PŘÍĎ →',1223,567,13,'#173547',900,'right');c.restore()
+}
+function seatedTraveller(i,x,y,s){
+ const p=people[i],a=art.cast,mid=[74,214,345,479,614][i]*1983/700;
+ c.save();c.translate(x,y);c.scale(s,s);
+ const leg=[[0,-55],[56,-55],[58,-9]];
+ line(c,leg,'#20313e',25);line(c,leg,p.pants,20);
+ round(c,48,-12,34,12,5,'#283037',C.ink,2);
+ if(a.naturalWidth)c.drawImage(a,mid-108,398,216,268,-53,-176,101,126);
+ else round(c,-29,-155,60,101,15,p.shirt,C.ink,3);
+ c.restore()
+}
+const npcColors=['#445d78','#98729b','#6d967b','#7b6050','#d3ac56','#304763'];
+function passengerSprite(k,x,y,h){
+ const a=art.passengers,j=k%6;
+ if(a&&a.naturalWidth&&typeof passengerBoxes!=='undefined'){
+  const [sx,sy,sw,sh]=passengerBoxes[j];const dw=h*sw/sh;
+  c.drawImage(a,sx,sy,sw,sh,x-6,y-h,dw,h);return
+ }
+ // Original fallback sprites; each is in right-facing profile.
+ const color=npcColors[j],skin=['#e6be96','#ecc49f','#f3cdaa'][j%3];
+ c.save();c.translate(x,y);c.scale(h/78,h/78);
+ line(c,[[9,-25],[35,-24],[35,-4]],'#303e49',13);round(c,30,-6,16,6,3,'#26323a',null);
+ round(c,-4,-57,29,39,9,color,C.ink,2);line(c,[[19,-44],[24,-28],[35,-26]],skin,7);
+ ellipse(c,14,-65,13,15,skin,C.ink,2);poly(c,[[22,-68],[30,-62],[23,-60]],skin,C.ink,1);
+ c.beginPath();c.arc(12,-67,13,1.95,6.1);c.lineTo(19,-75);c.fillStyle=j===1?'#92918c':'#242d32';c.fill();ellipse(c,23,-68,1.5,1.5,C.ink);if(j===5)round(c,19,-72,9,7,2,null,'#263644',1);
+ c.restore()
+}
+function walkingPassenger(x,y,k,phase){
+ const color=npcColors[k%6];c.save();c.translate(x,y);
+ for(let i=0;i<2;i++){let a=phase+i*Math.PI,dx=13*Math.cos(a),lift=6*Math.max(0,Math.sin(a));line(c,[[0,-31],[dx*.5,-16],[dx,-lift]],'#273746',8);line(c,[[dx-2,-lift],[dx+9,-lift]],'#23323c',5)}
+ const atlas=art.passengers;
+ if(atlas&&atlas.naturalWidth){
+  const [sx,sy,sw,sh]=passengerBoxes[k%6],cut=sh*.69;
+  c.drawImage(atlas,sx,sy,sw,cut,-19,-92,sw*.245,cut*.245);c.restore();return
+ }
+ round(c,-12,-67,26,38,10,color,C.ink,2);ellipse(c,4,-78,13,15,'#edc399',C.ink,2);poly(c,[[13,-81],[21,-75],[13,-73]],'#edc399',C.ink,1);
+ c.beginPath();c.arc(2,-81,12,1.8,6.1);c.fillStyle=k%6===1?'#9c9993':'#273139';c.fill();ellipse(c,13,-80,1.6,1.6,C.ink);c.restore()
 }
 function drawFlight(dt){
- const f=flight;if(!f)return;while(dt>0){const tick=Math.min(dt,1/90);fly(tick);dt-=tick}
+ const f=flight;if(!f)return;while(dt>0){const tick=Math.min(dt,1/90);fly(tick);if(flight!==f)return;dt-=tick}
  c.save();c.beginPath();c.rect(0,0,W,540);c.clip();
- const blend=clamp((f.time-21.7)/1.3,0,1);
+ const blend=clamp((f.time-(STORM_END-1.3))/1.3,0,1);
  if(blend<1)printScene('storm');
  if(blend){
   c.globalAlpha=blend;if(art.runway.naturalWidth)c.drawImage(art.runway,0,0,W,574);c.globalAlpha=1;
@@ -202,8 +289,8 @@ function drawFlight(dt){
   if(height<3.1&&rate>3)txt(c,'PUSŤ ŠIPKU!',px,ground-86,27,'#fff1ca',950,'center')
  }
  round(c,22,18,1236,47,7,'#102737ef','#ecc18b',2);
- txt(c,f.done?'NARITA  ·  Měkké přistání  '+(f.speed/20).toFixed(1)+' m/s':f.approach?'NARITA  ·  Přistaň do '+Math.ceil(39-f.time)+' s  ·  Limit 3 m/s':'BOUŘE  ·  Narita za '+Math.ceil(23-f.time)+' s',44,50,23,'#ffe7b0',850);
+ txt(c,f.exiting?'NARITA  ·  Vystupujeme!':f.done?'NARITA  ·  Měkké přistání  '+(f.speed/20).toFixed(1)+' m/s':f.approach?'NARITA  ·  Přistaň do '+Math.ceil(LAND_END-f.time)+' s  ·  Limit 3 m/s':'BOUŘE  ·  Narita za '+Math.ceil(STORM_END-f.time)+' s',44,50,23,'#ffe7b0',850);
  txt(c,'Zásahy  '+f.hits+' / 3',1216,50,22,'#fff0d1',800,'right');
- if(f.shock>.4){round(c,411,72,458,41,5,'#922f21');txt(c,['','Honza: „Kdo objednal létající čaj?“','Eva: „Tomáši, já už vystupuju!“','Hugo: „Ještě jednou!“'][f.hits],640,100,20,'#fff5cf',800,'center')}
+ if(f.shock>.4){round(c,411,72,458,41,5,'#922f21');txt(c,(['','Honza: „Kdo objednal létající čaj?“','Eva: „Tomáši, já už vystupuju!“','Hugo: „Ještě jednou!“'][f.hits]||'Cestující: „Kde mám kufřík?“'),640,100,20,'#fff5cf',800,'center')}
  c.restore();cabin(f);
 }

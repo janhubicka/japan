@@ -38,3 +38,15 @@ Hold Left or A to run Tomáš aft and climb. Hold Right or D to run forward and 
 Type `egg` to reveal the scene picker in the header. Picking a scene resets progress to that checkpoint. The icon remains visible until reload.
 
 The new jet, cast and storm artwork are generated sprites and scenery. The flight movement, cabin animation, original storm music and tile connections are rendered locally.
+
+## Cabin and comedy update
+
+The 30-second storm has 23 rapidly moving obstacles, including paired hazards
+with safe lanes. Tomáš stops running on landing. Click Vystoupit z letadla
+to watch the family and the other passengers leave through the front door.
+The new Japanese passenger sprite sheet is original generated artwork.
+
+The ATM and Suica mistakes now play short, skippable animated comic cutaways
+in `dist/comedy.js`; these do not withdraw money or buy unwanted tickets.
+The Tokyo scene ends the episode with the five travellers reuniting, dancing,
+fireworks, confetti and a victory fanfare (with sound enabled).

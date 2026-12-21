@@ -80,3 +80,14 @@ body.cover{background:#102b3c}
 .flying #pause{color:#f9e4b7;background:#203d4e}
 @media(max-width:740px){#flightControls button{padding:10px 6px}.flying #flightControls{gap:5px}.cover #egg{font-size:15px}}
 .flying.landed #flightControls{display:none}
+
+/* Machine bloopers are little comic cutaways, not error dialogs. */
+#modal .dialog[hidden]{display:none}
+.comic-panel{width:min(840px,96vw);background:#fff1ce;border:3px solid #173b46;border-radius:15px;box-shadow:0 12px 0 #152c39,0 24px 60px #10273499;overflow:hidden;color:#243b46}
+.comic-heading{display:flex;align-items:center;justify-content:space-between;padding:10px 18px;gap:12px;background:#243f49;color:#fff4d7}
+.comic-heading strong{font-size:clamp(16px,3vw,26px)}
+.comic-heading button{flex:none;padding:6px 12px;font-size:13px;border:1px solid #e8c28c;border-radius:5px;background:#fff0cd;color:#173b46;cursor:pointer}
+.comic-panel canvas{display:block;width:100%;height:auto;max-height:58dvh;object-fit:contain;background:#f9dfac}
+.comic-panel p{margin:0;padding:13px 15px;text-align:center;font-size:clamp(13px,2vw,18px);font-weight:750}
+.comic-time{height:5px;background:#d1be91;position:relative}
+.comic-time:after{content:'';position:absolute;inset:0;background:#bd6949;transform:scaleX(var(--remaining,1));transform-origin:left}
