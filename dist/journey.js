@@ -13,19 +13,6 @@ const TRANSFERS=[
  [['I · 乗り場 / Platform','#467cdd'],['JR · 改札 / Gate','#83ba46'],['商店街 · Shops','#c99d54']]
  ]}
 ];
-const WALK_TURNS=[
- {dir:'straight',street:'Od stanice',hint:'„Rovně. Dokud neuvidíte křižovatku. Ani Godzilla tu nezabloudí!“',wrong:'„To je cesta zpět k metru!“'},
- {dir:'right',street:'První křižovatka',hint:'„Migi! Doprava. Moje pravá, vaše pravá, prostě pravá!“',wrong:'„Tam byste došli na úplně jiné nádraží!“'},
- {dir:'left',street:'Koshinzuka-dori',hint:'„Hidari! Doleva na Koshinzuka-dori. Pozor na maminky na kolech!“',wrong:'„Tudy jen na parkoviště, ne do postele!“'},
- {dir:'right',street:'Obytná ulice',hint:'„Migi! Za rohem. Jestli potkáte kočku, pozdravujte ji ode mě.“',wrong:'„Tamhle bydlím já. Všech pět se ke mně nevejde!“'},
- {dir:'left',street:'Úzká ulička',hint:'„Hidari! Doleva. Pak už si můžete sundat batohy!“',wrong:'„Tady je slepá ulička. I místní se tu otočí.“'},
- {dir:'right',street:'Destined Bonds Haven',hint:'„Na pravé straně. 1-36-10! Oyasumi nasai!“',wrong:'„Ještě jednou se podívejte na číslo domu.“'}
-];
-// Actual mapped walking geometry (WGS84), simplified for a small diagram.
-// Six decisions correspond to the returned directions, not to shop locations.
-const WALK_PATH=[[139.728837,35.741916],[139.728812,35.741894],[139.728557,35.741668],[139.728349,35.741438],[139.727824,35.741722],[139.727456,35.74139],[139.72748,35.741372],[139.727269,35.741212],[139.727111,35.741112],[139.726703,35.740852],[139.726217,35.740572],[139.726121,35.740505],[139.725996,35.740406],[139.725863,35.740301],[139.725832,35.740204],[139.725776,35.740029],[139.725967,35.73991],[139.72608,35.739814]];
-const WALK_POINTS=[0,3,4,10,14,16,17];
-const DIRS=[['left','← Vlevo'],['straight','↑ Rovně'],['right','→ Vpravo']];
 function startJourney(mode='rail',level=0){
  document.body.classList.add('journey');$('#journeyControls').classList.remove('hidden');
  S.journey={mode:'rail',level,rail:null,transfer:null,night:null,score:0,controlKey:'',lastControls:0,arrivals:[],trafficFaults:0};
@@ -38,13 +25,13 @@ function journeyTask(){
  const j=S.journey;if(!j)return ['Cesta do Tokia','Skyliner, Yamanote a Mita.'];
  if(j.mode==='rail'){const cfg=RAIL_LEVELS[j.level];return [cfg.title+' → '+TOKYO_NODES[cfg.route.at(-1)][0],'Přestav výhybky a zadrž vlak před obsazeným úsekem. V cíli nastav STOP.']}
  if(j.mode==='transfer'){const d=TRANSFERS[j.level];return ['Přestup · '+d.title,'Sleduj barvu '+d.line+' a správný směr. Všechny dostaň na další nástupiště.']}
- const n=j.night;return ['Noční Tokio · '+(n?Math.min(n.step+1,6)+'/6':'Nishi-Sugamo'),'Honza nebo Eva vedou. Při únavě zastavte na občerstvení.']
+ return ['Noční Tokio · Nishi-Sugamo','Honza nebo Eva vedou. Najděte adresu, pivo, jídlo a pití.']
 }
 function journeyInventory(){
  const j=S.journey;if(!j)return ['🚆 0/3'];
  if(j.mode==='rail')return ['🚆 '+(j.level+1)+'/3','👥 '+j.rail?.trains?.filter(v=>v.player&&v.done).length+'/'+RAIL_LEVELS[j.level].passengers,'⚑ '+j.trafficFaults+' zádržek'];
  if(j.mode==='transfer')return ['🚆 '+(j.level+1)+'/3','🚶 '+(j.transfer?.step||0)+'/3'];
- const n=j.night;return n?['📍 '+n.step+'/6','🍺 Tomáš '+Math.round(n.morale)+'%','🧃 Ema '+Math.round(n.energy)+'%']:['🚶 Nishi-Sugamo']
+ const n=j.night;return n?['📍 '+Math.round(n.walked)+' m','🍺 '+(n.received.beer?'✓':'–'),'🍙 '+(n.received.food?'✓':'–'),'🧃 '+(n.received.drink?'✓':'–')]:['🚶 Nishi-Sugamo']
 }
 function beginRail(level){
  const j=S.journey;j.mode='rail';j.level=level;j.faultShown=false;j.railEnding=false;j.rail=newRail(level);j.controlKey='';j.lastControls=0;
@@ -102,52 +89,11 @@ function updateTransfer(dt){
   tr.run=false;danger();openModal('Dveře se zavřely!','Výprava doběhla na nástupiště, ale její vlak právě odjíždí.','Japonské vlaky jsou přesné. Naštěstí jede další.',[{label:'Zkusit přestup znovu',primary:true,action:()=>{closeModal();beginTransfer(j.level)}}],'',false)
  }
 }
-function beginNight(){
- const j=S.journey;j.mode='night';j.level=2;j.controlKey='';j.night={step:0,morale:33,energy:38,leader:0,move:0,duration:0,asks:0,wrong:0,hint:null,refresh:false,refreshKind:null,refreshTime:0};active=0;update();journeyControls(true);
- speak('Tomáš','„Já už nikam neběžím. Tady určitě někde mají izakaju.“',5700);
- openModal('Nishi-Sugamo · 夜の東京','Je noc. Do Destined Bonds Haven zbývá pěšky asi 440 metrů. Honza nebo Eva musí vést výpravu.','🍺 Tomáš je unavený; potřebuje pauzu a občerstvení v izakaje. 🧃 Ema potřebuje pití z automatu. Ptej se kolemjdoucích a sleduj skutečnou trasu na mapce. Obchody a rozhovory jsou herní fikce.',[{label:'Vyrazit do noci',primary:true,action:()=>{closeModal();journeyControls(true)}}],'',false)
-}
-function nightAsk(){
- const n=S.journey.night;if(n.move||n.refresh)return;
- n.asks++;const step=WALK_TURNS[n.step];if(!step)return;
- // Mostly helpful, with the occasional cheerful misunderstanding.
- const wrong=n.asks%5===1&&n.step%2===1;
- n.hint=wrong?'„IKEA? Sushi? Aha! Já vám vlastně ukazuji cestu na ramen. Zeptejte se ještě jednou.“':step.hint;
- n.asking=2.8;speak('Místní obyvatel',n.hint,6200);play(450,.14,'sine');journeyControls(true)
-}
-function nightRefresh(kind){
- const n=S.journey.night;if(n.move||n.refresh)return;
- n.refresh=true;n.refreshKind=kind;n.refreshTime=1.5;
- if(kind==='beer'){n.morale=Math.min(100,n.morale+45);speak('Tomáš','„Hugo, ty jsi poklad! Pivo, něco k snědku a chvilka vsedě.“',4700)}
- else{n.energy=Math.min(100,n.energy+48);speak('Ema','„Díky, Hugo! Ta plechovka je studená. Teď už můžu jít.“',4700)}
- play(523,.16);update();journeyControls(true)
-}
-function nightChoice(dir){
- const j=S.journey,n=j.night;if(n.move||n.refresh||n.step>=6)return;
- if(active!==0&&active!==1){speak(people[active].name,active===2?'„Já už nemám sílu vést. Přepněte na Honzu nebo Evu!“':'„Nevím, kam. Honza nebo Eva nás musí vést.“');danger();return}
- n.leader=active;
- if(n.morale<18||n.energy<16){speak(n.morale<18?'Tomáš':'Ema',n.morale<18?'„Pauzu! A najděte někde izakaju.“':'„Počkejte, mám žízeň. Prosím pitíčko.“');return}
- if(dir!==WALK_TURNS[n.step].dir){
-  n.wrong++;n.morale=Math.max(1,n.morale-6);n.energy=Math.max(1,n.energy-4);speak('Místní obyvatel',WALK_TURNS[n.step].wrong,4300);danger();update();journeyControls(true);return
- }
- n.morale=Math.max(0,n.morale-16);n.energy=Math.max(0,n.energy-14);n.duration=2.2+(n.energy<30?.75:0);n.move=n.duration;n.hint=null;play(620,.12);update();journeyControls(true)
-}
-function updateNight(dt){
- const j=S.journey,n=j.night;if($('#scenes').open||!$('#modal').classList.contains('hidden'))return;
- if(n.asking)n.asking=Math.max(0,n.asking-dt);
- if(n.refresh){n.refreshTime=Math.max(0,n.refreshTime-dt);if(!n.refreshTime){n.refresh=false;journeyControls(true)}return}
- if(n.move){n.move=Math.max(0,n.move-dt);if(n.move===0){n.step++;n.hint=null;update();journeyControls(true);
-  if(n.step===6){jingle();travel(7);speak('Eva','„Všichni jsme doma! Až ráno se podíváme na další dobrodružství.“',6500)}
-  else if(n.energy<16||n.morale<18)speak(n.morale<18?'Tomáš':'Ema',n.morale<18?'„Nohy mi dosloužily. Kde je nejbližší izakaja?“':'„Můžeme se zastavit u automatu?“')
- }}
-}
+function beginNight(){beginIsoNight()}
 function journeyKey(e){
  const j=S.journey;if(!j)return;
  if(j.mode==='transfer'&&['1','2','3'].includes(e.key)){e.preventDefault();transferChoice(+e.key-1);return}
- if(j.mode==='night'){
-  if(e.key>='1'&&e.key<='5'){choose(+e.key-1);journeyControls(true);return}
-  const dir={ArrowLeft:'left',ArrowUp:'straight',ArrowRight:'right'}[e.key];if(dir){e.preventDefault();nightChoice(dir)}
- }
+ if(j.mode==='night')isoNightKey(e);
 }
 function journeyControls(force=false){
  const j=S.journey,root=$('#journeyControls');if(!j||S.stage!==6){root.classList.add('hidden');return}
@@ -166,11 +112,7 @@ function journeyControls(force=false){
    left.classList.add('wide');left.innerHTML='<div class="journey-title">KUDY BĚŽÍME?</div>';right.remove();
    for(let i=0;i<3;i++){const b=document.createElement('button');b.id='dir-'+i;b.onclick=()=>transferChoice(i);left.append(b)}
   }else{
-   left.innerHTML='<div class="journey-title">SMĚR · VEDOU HONZA / EVA</div>';right.innerHTML='<div class="journey-title">OBČERSTVENÍ A POMOC</div>';
-   DIRS.forEach(([dir,label])=>{const b=document.createElement('button');b.id='walk-'+dir;b.textContent=label;b.onclick=()=>nightChoice(dir);left.append(b)});
-   for(const [id,label,fn] of [['ask','Zeptat se Japonce',nightAsk],['beer','🍺 Izakaja pro Tomáše',()=>nightRefresh('beer')],['drink','🧃 Pití pro Emu',()=>nightRefresh('drink')]]){
-    const b=document.createElement('button');b.id='night-'+id;b.textContent=label;b.onclick=fn;right.append(b)
-   }
+   buildIsoControls(left,right);
   }
  }
  if(!force&&performance.now()-j.lastControls<140)return;j.lastControls=performance.now();
@@ -191,7 +133,7 @@ function journeyControls(force=false){
   const tr=j.transfer,defs=TRANSFERS[j.level],signs=defs.steps[Math.min(2,tr.step)];
   tr.order.forEach((v,i)=>{const b=$('#dir-'+i),item=signs[v];b.textContent=['←','↑','→'][i]+' '+item[0];b.style.setProperty('--route-color',item[1]);b.disabled=!tr.run||!!tr.move||tr.step>=3})
  }else{
-  const n=j.night;for(const b of root.querySelectorAll('button'))b.disabled=!!n.move||n.refresh;
+  refreshIsoControls(j.night);
  }
 }
 function drawJourney(now,dt){
@@ -201,7 +143,7 @@ function drawJourney(now,dt){
   if(r.run&&!$('#scenes').open&&$('#modal').classList.contains('hidden')){railTick(r,Math.min(dt,.1));if(!r.fault&&!r.complete&&r.time>RAIL_LEVELS[r.level].budget)r.fault={kind:'timeout',at:RAIL_LEVELS[r.level].route[0]};}
   drawRailMap(r);if(r.fault)railFault(r.fault);else if(r.complete)railFinished()
  }else if(j.mode==='transfer'){updateTransfer(dt);if(S.journey.mode==='transfer')drawTransfer(j.transfer,TRANSFERS[j.level]);else drawRailMap(j.rail)}
- else{updateNight(dt);if(S.stage===6)drawNight(j.night)}
+ else{tickIsoNight(j.night,dt);if(S.stage===6)drawIsoNight(j.night)}
  if(S.stage===6){journeyControls();const inv=journeyInventory().map(x=>'<span class="item">'+x+'</span>').join('');if($('#inventory').innerHTML!==inv)$('#inventory').innerHTML=inv;$('#loc').textContent=j.mode==='rail'?RAIL_LEVELS[j.level].title:j.mode==='transfer'?TRANSFERS[j.level].title:'NISHI-SUGAMO';$('#jpLoc').textContent=j.mode==='night'?'西巣鴨':'東京';canvas.setAttribute('aria-label',j.mode==='rail'?'Schéma tokijské železnice s pohybujícími se vlaky':j.mode==='transfer'?'Barevné šipky na přestupu':'Noční ulice a mapa pěší trasy')}
 }
 function railPath(c,ids,col,width=8,alpha=1){
@@ -286,53 +228,4 @@ function drawTransfer(tr,d){
  }
  round(c,425,634,430,54,10,'#133447eb','#e9d6a5',2);
  txt(c,'Přestup '+tr.step+'/3   '+['○○○','●○○','●●○','●●●'][tr.step],640,670,24,'#ffe0a3',900,'center');
-}
-function walkMap(n){
- const x=958,y=26,w=290,h=260;
- round(c,x,y,w,h,12,'#102b3de8','#ecc987',3);
- txt(c,'Nishi-Sugamo → 宿',x+16,y+29,20,'#ffe1a0',850);
- const lngs=WALK_PATH.map(v=>v[0]),lats=WALK_PATH.map(v=>v[1]),minX=Math.min(...lngs),maxX=Math.max(...lngs),minY=Math.min(...lats),maxY=Math.max(...lats);
- const pts=WALK_PATH.map(([lon,lat])=>[x+22+(lon-minX)/(maxX-minX)*(w-44),y+53+(maxY-lat)/(maxY-minY)*(h-85)]);
- c.save();c.globalAlpha=.24;
- for(let i=0;i<5;i++){line(c,[[x+15,y+50+i*44],[x+w-15,y+50+i*44]],'#8bc5c8',1);line(c,[[x+24+i*58,y+50],[x+24+i*58,y+h-20]],'#8bc5c8',1)}c.restore();
- line(c,pts,'#6d8d90',5);
- const index=WALK_POINTS[n.step]??17;line(c,pts.slice(0,index+1),'#f8cb63',6);
- const [cx,cy]=pts[index];ellipse(c,cx,cy,9,9,'#ffd262','#152b38',2);
- ellipse(c,pts.at(-1)[0],pts.at(-1)[1],6,6,'#a5e1b4','#0c3442',2);
- txt(c,'I-16',pts[0][0]-7,pts[0][1]-12,15,'#e4f0e2',850,'right');
- txt(c,'宿',pts.at(-1)[0]+14,pts.at(-1)[1]+6,18,'#c7e9bc',850);
- txt(c,'N ↑ · 436 m celkem',x+16,y+h-8,15,'#abc8c0',750);
-}
-function meter(x,y,w,label,val,col){
- round(c,x,y,w,42,7,'#102737e6','#9f9875',2);txt(c,label,x+10,y+17,15,'#fff0ca',850);txt(c,Math.round(val)+'%',x+w-10,y+17,15,'#fff0ca',850,'right');round(c,x+10,y+24,w-20,9,3,'#334956',null);round(c,x+10,y+24,(w-20)*val/100,9,3,col,null)
-}
-function drawNight(n){
- const backdrop=n.step>=4&&art.haven?.naturalWidth?art.haven:art.night;
- if(backdrop?.naturalWidth){const zoom=1.03+n.step*.015,pan=(n.step%3)*.5;c.drawImage(backdrop,-(zoom-1)*W*pan,-(zoom-1)*H*.3,W*zoom,H*zoom)}else{printScene('tokyo');c.fillStyle='#0a1c3a9c';c.fillRect(0,0,W,H)}
- c.fillStyle='#172c3c28';c.fillRect(0,0,W,H);
- // Quiet lantern glow and small night street traffic.
- for(let k=0;k<8;k++){const x=(k*181+90)%W,y=185+(k%3)*80;ellipse(c,x,y,55+Math.sin(t*2+k)*6,43,'#ffb86715')}
- round(c,30,26,730,105,10,'#132f43ed','#f0c983',3);txt(c,'夜の東京  ·  '+WALK_TURNS[n.step].street,49,68,31,'#ffe2ac',900);
- txt(c,'西巣鴨 1-36-10  ·  Destined Bonds Haven',49,109,23,'#d4dfca',750);
- meter(36,147,260,'Tomáš · nálada',n.morale,'#d5a252');meter(307,147,260,'Ema · energie',n.energy,'#9bcb85');
- const running=n.move>0,progress=running?1-n.move/n.duration:0;
- const order=[n.leader,...[0,1,2,3,4].filter(i=>i!==n.leader&&i!==2&&i!==4),4,2];
- order.forEach((i,j)=>{
-  const p=people[i],slower=i===4||(i===2&&n.morale<30),lag=running?(slower?Math.sin(progress*Math.PI)*(i===4&&n.energy<30?60:34):0):0;
-  let xx=795-j*127+(running?Math.sin(progress*Math.PI)*70-lag:0),yy=605+i%2*4;
-  const fetch=n.refresh&&i===3,fetchPhase=fetch?Math.sin((1-n.refreshTime/1.5)*Math.PI):0;
-  if(fetch)xx+=(n.refreshKind==='beer'?330-xx:925-xx)*fetchPhase;
-  p.flip=fetch&&n.refreshKind==='beer'?-1:1;drawPerson(c,p,xx,yy,p.scale*.95,fetch?t*15:running?(slower?t*5:t*11):0,i===n.leader);
-  txt(c,p.name,xx,yy+22,18,'#ffe3aa',850,'center')
- });
- if(n.asking>0){
-  drawNPC(840,596,.90,'#6c7395',2);round(c,757,350,181,64,10,'#fce4b5','#274457',2);txt(c,'道？ こっち！',847,390,21,'#234254',850,'center')
- }
- if(n.refresh){
-  const who=n.refreshKind==='beer'?2:4;const idx=order.indexOf(who),x=795-idx*127,y=400-(1-n.refreshTime/1.5)*35;
-  round(c,x-27,y-30,54,61,8,'#f8d59b','#403c3d',3);
-  txt(c,n.refreshKind==='beer'?'🍺':'🧃',x,y+14,33,'#fff2cd',900,'center');
-  for(let i=0;i<8;i++)txt(c,'✧',x+Math.sin(t*7+i)*54,y-30+Math.cos(i*2+t*4)*33,17,'#f9e8a7',850,'center');
- }
- walkMap(n);if(running){round(c,400,640,480,21,6,'#143043','#f4c679',2);round(c,403,643,474*progress,15,4,'#e3bf73',null)}
 }

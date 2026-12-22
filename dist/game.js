@@ -348,6 +348,7 @@ function render(now){
 $('#launch').onclick=()=>{if(passportProfile&&!passportStampTimer)startDeparture()};
 setupPassport();
 setupFlight();
+setupIsoNight();
 art.cast.addEventListener('load',update);
 $('#sound').onclick=music;
 $('#restart').onclick=()=>{if(confirm('Začít celou epizodu znovu?')){clearInterval(timer);trainWait=false;reset()}};

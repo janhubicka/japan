@@ -132,13 +132,21 @@ Train 1 and train 2 have independent stop/continue controls; set switches
 before departing, hold at red signals, and select STOP at the destination.
 The two transfers are short, timed colored-arrow choices.
 
-The night map follows a calculated walking path (about 436 m) to the publicly
-listed address of Destined Bonds Haven in Nishisugamo 1-36-10. The street
-backdrops, guesthouse exterior, shops and conversations are fictional art.
-Only Honza and Eva can lead; Tomáš's morale and Ema's energy fall during travel,
-and Hugo can fetch refreshments. Local advice is usually helpful, sometimes
-comic. The debug-scene picker now has all new railway legs, both transfers,
-the night walk and the final scene.
+The night walk is a free-roaming isometric exploration game around
+Nishi-Sugamo. Its road centre-lines come from six calculated walking routes
+around the actual publicly listed address, Nishisugamo 1-36-10 (the shortest
+graph route is about 435 m). This is a connected, partial street graph, not
+a comprehensive map or a survey of storefronts. Buildings, shops, pedestrians,
+and conversations are fictional gameplay scenery. Walk with WASD, arrows,
+touch buttons or click a mapped street. Press E near a shop, local resident,
+or doorway; M toggles the north-up map. Only Honza and Eva lead. Moving crowds
+make Eva uncomfortable, requiring a pause or detour. The group must obtain a
+beer for Tomáš (mood), food, and a juice for Ema (energy), then discover the
+correct address; even when tired they can keep walking slowly. Ask residents
+with different phrasings to get directions, or show the Japanese address.
+The woodblock artwork opens and concludes the walk. The debug-scene picker
+includes the night walk. Run `node tests/night.cjs` to validate connectivity,
+distance, navigation, venue reachability, and collection objectives.
 
 The sound button controls original music and sound effects. Station music
 automatically goes silent during the entire chime puzzle (not the chime

@@ -1,0 +1,66 @@
+'use strict';
+// Metric street graph; split real route centre-lines at shared junctions and
+// into short, walkable links. Shops, residents and façades are fictional.
+const nightDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const nightClamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function nightSegment(p,a,b){
+ const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;
+ const u=l?nightClamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/l,0,1):0;
+ return {x:a.x+dx*u,y:a.y+dy*u,u};
+}
+function makeNightGraph(routes=NIGHT_ROUTES){
+ const nodes=[],raw=[],edges=[],seen=new Set();
+ const convert=([lon,lat])=>({x:(lon-139.726)*90200,y:(35.741-lat)*111000});
+ function node(p,tolerance=1.6){const i=nodes.findIndex(q=>nightDist(p,q)<tolerance);if(i>=0)return i;nodes.push({...p,links:[]});return nodes.length-1}
+ const ids=routes.map(path=>path.map(p=>node(convert(p))));
+ for(const path of ids)for(let i=1;i<path.length;i++)if(path[i-1]!==path[i])raw.push([path[i-1],path[i]]);
+ // Insert genuine shared endpoints on overlapping route segments.
+ const original=nodes.length;
+ for(const [i,j] of raw){
+  const a=nodes[i],b=nodes[j];const cuts=[{i,u:0},{i:j,u:1}];
+  for(let k=0;k<original;k++)if(k!==i&&k!==j){const q=nightSegment(nodes[k],a,b);if(q.u>.015&&q.u<.985&&nightDist(q,nodes[k])<1.6)cuts.push({i:k,u:q.u})}
+  cuts.sort((p,q)=>p.u-q.u);
+  for(let k=1;k<cuts.length;k++){
+   let x=cuts[k-1].i,y=cuts[k].i,len=nightDist(nodes[x],nodes[y]);const parts=Math.ceil(len/13);
+   const p=nodes[x],q=nodes[y];let last=x;
+   for(let z=1;z<=parts;z++){
+    const next=z===parts?y:node({x:p.x+(q.x-p.x)*z/parts,y:p.y+(q.y-p.y)*z/parts},1.6);
+    if(next===last)continue;const key=[Math.min(last,next),Math.max(last,next)].join(':');
+    if(!seen.has(key)){seen.add(key);let d=nightDist(nodes[last],nodes[next]);edges.push({a:last,b:next,d});nodes[last].links.push({to:next,d});nodes[next].links.push({to:last,d})}
+    last=next
+   }
+  }
+ }
+ return {nodes,edges,start:ids[0][0],home:ids[0].at(-1)};
+}
+function nightPaths(g,from,to=-1){
+ const n=g.nodes.length,dist=Array(n).fill(Infinity),prev=Array(n).fill(-1),used=new Set();dist[from]=0;
+ for(let i=0;i<n;i++){let at=-1;for(let j=0;j<n;j++)if(!used.has(j)&&(at<0||dist[j]<dist[at]))at=j;if(at<0||!isFinite(dist[at])||at===to)break;used.add(at);
+ for(const l of g.nodes[at].links)if(dist[at]+l.d<dist[l.to]){dist[l.to]=dist[at]+l.d;prev[l.to]=at}}
+ return {dist,prev};
+}
+function nightRoute(g,a,b){const {prev,dist}=nightPaths(g,a,b);if(!isFinite(dist[b]))return [];let p=[];for(let at=b;at!==a&&at>=0;at=prev[at])p.unshift(at);return p}
+function nightVenues(g){
+ const d=nightPaths(g,g.start).dist,home=nightPaths(g,g.home).dist,items=[];
+ // Deliberately distribute resources on different streets, including detours.
+ function pick(kind,name,target,score){
+  let candidates=g.nodes.map((p,i)=>({i,s:Math.abs(d[i]-target)+(score?score(i):0)})).filter(({i})=>i!==g.start&&i!==g.home&&Number.isFinite(d[i])&&items.every(v=>nightDist(g.nodes[v.node],g.nodes[i])>34));
+  candidates.sort((a,b)=>a.s-b.s);
+  const v={kind,name,node:candidates[0].i,used:0};items.push(v);return v;
+ }
+ pick('drink','自動販売機 · Nápoje',65);
+ pick('beer','居酒屋 · Izakaja',155,i=>Math.max(0,200-home[i])*.4);
+ pick('food','自販機 · Teplé jídlo',225,i=>Math.max(0,90-g.nodes[i].y)*.45);
+ pick('drink','自動販売機 · Nápoje',285,i=>Math.max(0,g.nodes[i].y+10)*.3);
+ pick('beer','焼き鳥 · Izakaja',365,i=>Math.max(0,home[i]-160)*.4);
+ pick('food','おにぎり · Automat',370,i=>Math.max(0,100-home[i])*.5);
+ pick('npc','Pán s nákupem',110);
+ pick('npc','Paní se psem',210);
+ pick('npc','Student s telefonem',320);
+ pick('npc','Cyklista',405);
+ items.push({kind:'home',name:'西巣鴨 1-36-10',node:g.home,used:0});
+ return items
+}
+function nightDirection(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>Math.abs(dy)*1.5)return dx>0?'na východ':'na západ';if(Math.abs(dy)>Math.abs(dx)*1.5)return dy>0?'na jih':'na sever';return (dy>0?'na jiho':'na severo')+(dx>0?'východ':'západ')}
+function nightReady(n){return n.received.beer&&n.received.food&&n.received.drink}
+if(typeof module!=='undefined')module.exports={makeNightGraph,nightPaths,nightRoute,nightVenues,nightDirection,nightDist,nightSegment,nightReady};

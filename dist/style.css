@@ -156,3 +156,6 @@ body.cover{background:#102b3c}
  .journey #game{width:min(1440px,100%,calc((100dvh - 322px)*16/9 + 48px));min-width:min(100%,800px)}
  .journey #journeyControls{padding:9px}
 }
+#journeyControls .night-move{flex:1 1 36px;min-width:36px;font-size:23px;touch-action:none;padding:6px}
+#journeyControls #night-action:not(:disabled){background:#5b5038;border-color:#e5c47e;color:#ffe4a0}
+#journeyControls #night-map-toggle,#journeyControls #night-wait{flex:1 1 95px;font-size:13px}
