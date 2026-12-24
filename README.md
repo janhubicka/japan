@@ -111,12 +111,19 @@ Correct and incorrect immigration choices, drink orders, and Suica purchases
 have original animated cutaways. At the two neighboring Suica machines, buy
 four adult cards (including Hugo, 13) and one child card (Ema, 11) in either
 order. Young Ema must discover the shutter; Honza opens it from the other
-side, then Ema shows her own passport. The two purchases are separate;
-verification only unlocks the child fare. The Japanese railway age rule is
+side, then Ema shows her own passport. This triggers a fictional animated
+interrogation minigame: as Honza, answer three Japanese prompts (1–3 or click),
+manage the suspicious Suica machine's reactions and hit the green timing
+window twice (Space or click) to stamp the form. Wrong answers and mistimed
+stamps produce comic reactions, retry hints and forgiving timing windows.
+Only after winning does the child's purchase unlock; it resumes at the
+pending payment step, where Eva or Tomáš pays. Adult cards remain a separate
+purchase, and either order works. The Japanese railway age rule is
 based on [JR East's official Suica regulations](https://www.jreast.co.jp/e/pass/suica/regulations.pdf);
 the shutter and Honza's role are fictional.
 
-Run the purchase state regression with `node tests/suica.cjs`.
+Run the purchase state regression with `node tests/suica.cjs` and the
+interrogation and retry regression with `node tests/suica-check.cjs`.
 
 ## Episode 2 – Cesta domů
 

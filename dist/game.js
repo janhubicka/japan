@@ -27,7 +27,7 @@ function petals(){
  }
 }
 function reset(preserveProfile=false){
- document.body.classList.remove('journey');$('#journeyControls').classList.add('hidden');document.body.classList.add('cover');document.body.classList.remove('flying','landed','departing');stopComic();stopAtmBoss();hot=[];trainWait=false;flight=null;control=0;
+ document.body.classList.remove('journey');$('#journeyControls').classList.add('hidden');document.body.classList.add('cover');document.body.classList.remove('flying','landed','departing');stopComic();stopAtmBoss();stopSuicaCheck();hot=[];trainWait=false;flight=null;control=0;
  if(timer)clearInterval(timer);timer=null;
  S={stage:0,passes:[],cash:[],suica:0,adultCards:0,childCards:0,verificationRequested:false,payReady:null,age:false,window:false,language:false,cleaned:false,reserved:[],extra:[],away:[],late:false,seconds:0,landed:false,phase:'intro',moves:0};
  resetPassport(preserveProfile);S.profile=passportProfile?.id??null;started=false;active=passportProfile?.id??0;walking=null;startTime=performance.now();sceneStart=startTime;
@@ -61,7 +61,7 @@ function update(){
  ['Připoutejte se. Přistáváme!','Přežijte dramatický přílet.'],
  ['Projděte pasovou kontrolou','Každý musí předložit svůj pas. Nejprve zjistěte správnou frontu.'],
  ['Najděte japonské jeny','Bankomat zvládnou pouze Eva a Tomáš. Špatná volba může vyvolat souboj!'],
- [S.suica===5?'Pět karet je připraveno!':'Kupte 5 karet Suica',S.suica===5?'Vstupte na nástupiště.':!S.route?'Honza musí najít trasu na mapě linek.':S.age?'Věk Emy je ověřen. Dokončete zbývající nákup.':S.verificationRequested?'年齢確認?! Co tím ten automat myslí?':'4 dospělé (včetně Huga) a 1 dětská pro Emu.'],
+ [S.suica===5?'Pět karet je připraveno!':'Kupte 5 karet Suica',S.suica===5?'Vstupte na nástupiště.':!S.route?'Honza musí najít trasu na mapě linek.':S.age?'Věk Emy je ověřen. Eva nebo Tomáš mohou zaplatit zbývající karty.':S.verificationRequested?'年齢確認?! Co tím ten automat myslí?':'4 dospělé (včetně Huga) a 1 dětská pro Emu.'],
  [S.cleaned?'Vlak je připraven k odjezdu':S.rhythm?'Počkejte na vlak a úklid':'Zopakujte znělku nástupiště',S.rhythm?'V Japonsku je i úklid rychlejší než naše skupina.':'Hugo má rychlé ruce. Dovede zopakovat světelný signál?'],
  [S.late?'Dostaňte Honzu a Tomáše do dalšího vlaku':'Rychle! Kupte místenky',S.late?'První tři už odjeli. Zbývají dvě poslední místenky.':'Eva, Ema a Hugo musí koupit své místenky včas!'],
  S.journey?journeyTask():['Cesta do Tokia','Skyliner, Yamanote a Mita.'],
@@ -94,7 +94,7 @@ function openModal(title,sub,screen,options,extra='',close=true){
  const m=$('#modal');m.classList.remove('hidden');m.innerHTML='<div class="dialog" role="dialog" aria-modal="true"><h2>'+title+'</h2><p class="sub">'+sub+'</p><div class="screen">'+screen+'</div>'+extra+'<div class="menu"></div><div class="msg" aria-live="polite"></div>'+(close?'<button class="close">Zpět do hry</button>':'')+'</div>';
  if(/ATM|Suica|指定席|特急券|JR 東日本/.test(title)){options=options.slice();for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]]}}options.forEach(o=>{const b=document.createElement('button');b.className='choice '+(o.primary?'primary':'');b.textContent=o.label;b.onclick=()=>{play(430,.08);o.action(b)};m.querySelector('.menu').append(b)});if(S.stage===5&&!S.late&&timer){m.querySelector('.dialog').insertAdjacentHTML('afterbegin','<b id="remaining">'+$('#clock').textContent+'</b>')}if(close)m.querySelector('.close').onclick=closeModal;dialogClose=close;
 }
-function closeModal(){ stopAtmBoss();S.rhythmQuiet=false;music.sync();stopComic();$('#modal').classList.add('hidden');dialogClose=null}
+function closeModal(){ stopAtmBoss();stopSuicaCheck();S.rhythmQuiet=false;music.sync();stopComic();$('#modal').classList.add('hidden');dialogClose=null}
 function bad(b,msg){b.classList.add('wrong');$('#modal .msg').textContent=msg;danger();setTimeout(()=>b.classList.remove('wrong'),400);if(S.stage===1||/Honza u okénka/.test($('#modal h2')?.textContent||''))passportMistake(b.textContent);else if(S.stage===2&&/^ATM/.test($('#modal h2')?.textContent||''))atmMistake(b.textContent,msg);else if((S.stage===2||S.stage===3)&&/ATM|Suica|JR 東日本/.test($('#modal h2')?.textContent||''))comicReward(b.textContent)}
 const err=(label,msg)=>({label,action:b=>bad(b,msg)});
 function signPassport(){if(!requireChar([0],'„Na ceduli jsou samé znaky! Honzo?“'))return;openModal('入国審査 · Imigrace','Honza rozpoznává cedule. Která fronta je pro naši rodinu?','<small>NARITA TERMINAL</small>どの列に並びますか？',[{label:'外国人 · Foreign visitors',action:()=>{S.correctLine=true;airportComic('passport-line','Správná fronta!','Honza zařadí celou výpravu jako v dokonale nacvičeném japonském baletu.',()=>{closeModal();update();setHot();jingle();speak('Honza','„Gaikokujin. Cizinci! Tudy, prosím.“')})}},err('日本人 · Japanese nationals','Nejsme japonští občané!'),err('乗継 · Transfer','Nečekáme na další let.'),err('トイレ · Toilet','Tohle je toaleta!')])}
@@ -164,11 +164,19 @@ function verifyAge(){
  openModal('Honza u okénka','Honza se snaží vypadat jako velmi důležitý úředník. Kdo je skutečně oprávněn k dětské kartě?','<small>年齢確認 · AGE CHECK</small>'+p.name+(active===4?': 11 let':active===3?': 13 let':': dospělý'),[
  {label:'Předložit vlastní pas',action:b=>{
   if(active!==4){bad(b,p.name+' potřebuje dospělou kartu. Dětský tarif platí pro Emu.');return}
-  S.age=true;S.window=false;
-  airportComic('passport-verified','11 let! Ověřeno.','Honza důležitě zaklapne okénko a zavolá „Další!“ do prázdné chodby.',()=>{closeModal();jingle();update();setHot();speak('Honza','„Hotovo! Teď se vraťte k automatu. Ema dětská, ostatní dospělá.“')})
+  startSuicaCheck();
  }},
  err('Hádat věk podle výšky','Tak úředník nepracuje.'),err('Všichni 7 let','Ani omylem. Použij skutečné údaje.'),err('Otisk batůžku','Pas je stále užitečnější.')
  ]);
+}
+// Ema's real passport is necessary but not sufficient: the fictional machine
+// must approve Honza's interrogation before the child fare is unlocked.
+function finishSuicaVerification(session){
+ if(session!==S||S.stage!==3||!S.window||S.age)return false;
+ S.age=true;S.window=false;S.payReady='child';
+ closeModal();jingle();update();setHot();
+ speak('Honza','„Uff! Prošel jsem. Teď prosím Evu nebo Tomáše, ať zaplatí Emě dětskou Suicu.“',6500);
+ return true
 }
 function suicaPay(){
  const kind=S.payReady;if(!kind)return suicaType();
@@ -339,7 +347,7 @@ function render(now){
  t=now/1000;const elapsed=Math.max(0,Math.min(.25,(now-last)/1000||.016));let dt=Math.min(.075,elapsed);last=now;
  c.clearRect(0,0,W,H);
  if(!started){if(passportProfile&&!passportStampTimer){printScene('cover');petals()}else drawCheckpoint()}else if(S.stage===0)drawFlight(elapsed);
- if(S.stage===6){drawJourney(now,elapsed);if(comic)drawComic(now);if(atmBoss)drawAtmBoss(now);if(talking&&now>talking){$('#speech').classList.add('hidden');talking=0}requestAnimationFrame(render);return}
+ if(S.stage===6){drawJourney(now,elapsed);if(comic)drawComic(now);if(atmBoss)drawAtmBoss(now);if(suicaCheck)drawSuicaCheck(now);if(talking&&now>talking){$('#speech').classList.add('hidden');talking=0}requestAnimationFrame(render);return}
  if(S.stage===1)gate();if(S.stage===2)arrivals();if(S.stage===3)station();if(S.stage===4)platform();if(S.stage===5)platform(true);if(S.stage===7)tokyo();
  if(S.stage>0){
  if(S.stage===7){people.forEach((p,i)=>{p.target=405+i*118;p.flip=p.x>p.target?-1:1})}
@@ -360,7 +368,7 @@ function render(now){
  }
  if(walking&&Math.abs(people[active].x-people[active].target)<4){const a=walking.item;walking=null;a.fn()}
  }
- if(S.stage>0)petals();if(S.stage===7)victoryOverlay(now);if(comic)drawComic(now);if(atmBoss)drawAtmBoss(now);if(talking&&now>talking){$('#speech').classList.add('hidden');talking=0}
+ if(S.stage>0)petals();if(S.stage===7)victoryOverlay(now);if(comic)drawComic(now);if(atmBoss)drawAtmBoss(now);if(suicaCheck)drawSuicaCheck(now);if(talking&&now>talking){$('#speech').classList.add('hidden');talking=0}
  const labels=[['NARITA • RWY 16R','成田国際空港'],['PASOVÁ KONTROLA','入国審査'],['PŘÍLETOVÁ HALA','到着ロビー'],['NÁKUP SUICA','JR 券売機'],['NÁSTUPIŠTĚ 1','京成スカイライナー'],[S.late?'DALŠÍ VLAK':'MÍSTENKY • POZOR!','指定席'],['TOKYO','東京'],['DESTINED BONDS HAVEN','西巣鴨']];
  $('#loc').textContent=labels[S.stage][0];$('#jpLoc').textContent=labels[S.stage][1];
  requestAnimationFrame(render)
@@ -374,7 +382,7 @@ $('#sound').onclick=music;
 $('#restart').onclick=()=>{if(confirm('Začít celou epizodu znovu?')){clearInterval(timer);trainWait=false;reset()}};
 canvas.addEventListener('pointerdown',e=>{if(!started||S.stage===0||S.stage>=6||walking)return;let r=canvas.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*H;
  const i=people.findIndex((p,i)=>!S.away.includes(i)&&Math.abs(p.x-x)<36&&y>p.y-195*p.scale&&y<p.y);if(i>=0){choose(i);return}move(x)});
-window.addEventListener('keydown',e=>{if(e.defaultPrevented||$('#scenes').open||flight)return;if(atmBossKey(e))return;if($('#modal').classList.contains('hidden')===false){if(e.key==='Escape'&&dialogClose)closeModal();return}if(!started||walking)return;if(S.stage===6){journeyKey(e);return}if(e.key>='1'&&e.key<='5')choose(Number(e.key)-1);if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(people[active].target+(e.key==='ArrowLeft'?-90:90));}if(e.key==='Enter'&&hot.length&&started&&e.target.tagName!=='BUTTON'){e.preventDefault();const p=people[active];act(hot.reduce((a,b)=>Math.abs(a.x-p.x)<Math.abs(b.x-p.x)?a:b));}});
+window.addEventListener('keydown',e=>{if(e.defaultPrevented||$('#scenes').open||flight)return;if(atmBossKey(e)||suicaCheckKey(e))return;if($('#modal').classList.contains('hidden')===false){if(e.key==='Escape'&&dialogClose)closeModal();return}if(!started||walking)return;if(S.stage===6){journeyKey(e);return}if(e.key>='1'&&e.key<='5')choose(Number(e.key)-1);if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(people[active].target+(e.key==='ArrowLeft'?-90:90));}if(e.key==='Enter'&&hot.length&&started&&e.target.tagName!=='BUTTON'){e.preventDefault();const p=people[active];act(hot.reduce((a,b)=>Math.abs(a.x-p.x)<Math.abs(b.x-p.x)?a:b));}});
 reset();requestAnimationFrame(render);
 
 // A torn pocket route map. Bits run clockwise from north.
