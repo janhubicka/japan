@@ -161,3 +161,19 @@ Official references for the route:
 Run `node tests/rail.cjs` to verify zero-conflict routes, wrong-switch and
 occupied-block failures. `node tests/music.cjs` checks the background-music
 mute/resume behavior with a mocked audio clock.
+
+## Angry ATM: karate boss
+
+Every incorrect ATM menu choice or amount triggers the fictional animated
+ATM duel instead of the usual error cutaway. Eva or Tomáš (whoever is using
+the ATM) must withstand five rounds of cartoon attacks. Wait until the timing
+bar turns green (TEĎ), then choose **A** (dodge) or **S** (block), followed
+by **J** (punch) or **K** (kick) when the vulnerable spot opens. The mobile
+buttons provide the same controls. Mistimed or wrong actions cost stamina,
+and losing allows a rematch. Winning returns to the original ATM prompt
+without awarding cash, so the normal correct withdrawal remains necessary.
+The Suica and passport comedy scenes are unchanged. Type `egg`, then choose
+**Bankomat · finální boss** to test the scene directly.
+
+Run `node tests/atm-boss.cjs` for duel timing, winning and losing,
+and ATM menu/purchase regression tests.

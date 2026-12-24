@@ -88,7 +88,7 @@ function steer(dir){
 function setupFlight(){
  let code='';
  const picker=$('#scenes');
- for(const [id,title] of ['Titulní obrazovka','Bouře','Přistání','Pasová kontrola','Bankomat','Mapa tratí','Suica','Znělka','Úklid vlaku','Místenky','Další vlak','Skyliner · dispečer','Nástup a vzlet','Přestup Nippori','Yamanote · dispečer','Přestup Sugamo','Mita · dispečer','Noční procházka','Destined Bonds Haven'].entries()){
+ for(const [id,title] of ['Titulní obrazovka','Bouře','Přistání','Pasová kontrola','Bankomat','Mapa tratí','Suica','Znělka','Úklid vlaku','Místenky','Další vlak','Skyliner · dispečer','Nástup a vzlet','Přestup Nippori','Yamanote · dispečer','Přestup Sugamo','Mita · dispečer','Noční procházka','Destined Bonds Haven','Bankomat · finální boss'].entries()){
   let b=document.createElement('button');b.textContent=title;b.className='choice';b.onclick=()=>{picker.close();jump(id)};picker.querySelector('.menu').append(b)
  }
  $('#egg').onclick=()=>{steer(0);picker.showModal()};
@@ -114,7 +114,7 @@ function setupFlight(){
  $('#pause').onclick=pauseFlight
 }
 function jump(id){
- if(!passportProfile)return;reset(true);if(!id)return;if(id===12){startDeparture();return}
+ if(!passportProfile)return;if(id===19){jump(4);atm();startAtmBoss('¥ 1 000 000','Příliš ambiciózní!');return}reset(true);if(!id)return;if(id===12){startDeparture();return}
  if(id<3){startFlight(id===2);return}
  document.body.classList.remove('cover');started=true;$('#overlay').classList.add('hidden');
  if(id>=4){S.correctLine=true;S.passes=[0,1,2,3,4]}

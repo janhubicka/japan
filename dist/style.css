@@ -159,3 +159,21 @@ body.cover{background:#102b3c}
 #journeyControls .night-move{flex:1 1 36px;min-width:36px;font-size:23px;touch-action:none;padding:6px}
 #journeyControls #night-action:not(:disabled){background:#5b5038;border-color:#e5c47e;color:#ffe4a0}
 #journeyControls #night-map-toggle,#journeyControls #night-wait{flex:1 1 95px;font-size:13px}
+
+/* The ATM boss occupies the full modal. All four actions also work on touch. */
+.boss-panel{width:min(960px,100%);background:#f7e6bd;color:#243b46;border:3px solid #203d47;box-shadow:0 10px 0 #152c39,0 20px 50px #06141c75;border-radius:10px;overflow:hidden;padding-bottom:10px}
+.boss-panel .boss-head{display:flex;justify-content:space-between;align-items:center;margin:0;padding:9px 16px;background:#173d49;color:#ffe1a3;border-bottom:3px solid #d59b57;gap:8px}
+.boss-head small{display:block;font-weight:700;font-size:11px;letter-spacing:.13em;color:#bdd1c6}
+.boss-head strong{display:block;font-size:clamp(18px,2.4vw,27px);letter-spacing:.025em}
+.boss-round{font-size:clamp(11px,1.5vw,16px);font-weight:850;white-space:nowrap}
+.boss-panel canvas{display:block;width:100%;height:auto;max-height:47dvh;object-fit:contain;background:#e8c996}
+.boss-instruct{padding:10px 16px;color:#294751;min-height:44px;font-weight:800;text-align:center;font-size:clamp(14px,1.7vw,17px);display:grid;place-items:center}
+.boss-instruct.ready{color:#f9e9c2;background:#306950}
+.boss-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 12px}
+.boss-actions button,.boss-main{min-height:46px;border:2px solid #31565d;border-radius:5px;font-weight:850;background:#244957;color:#fff0c4;cursor:pointer;touch-action:manipulation;font-size:clamp(12px,1.6vw,16px)}
+.boss-actions button.prepare{border-color:#ad844d;background:#75603e}
+.boss-actions button.target{background:#386b4d;border-color:#94c58c;outline:2px solid #f9d58b}
+.boss-actions button:disabled{opacity:.40;cursor:default}
+.boss-actions kbd{font-size:13px;color:#e3c88e;border:1px solid currentColor;border-radius:4px;padding:2px 6px;margin-right:5px}
+.boss-main{display:block;margin:10px auto 0;background:#b44938;border-color:#71362d;padding:8px 26px;min-width:180px}.boss-main[hidden]{display:none}.boss-main:disabled{opacity:.55}
+@media(max-width:600px){.boss-panel{padding-bottom:8px}.boss-panel .boss-head{padding:7px 10px}.boss-panel canvas{max-height:45dvh}.boss-actions{gap:4px;padding:0 6px}.boss-actions button{font-size:11px}.boss-actions kbd{display:none}.boss-instruct{padding:8px;min-height:38px}}
