@@ -27,7 +27,7 @@ function petals(){
  }
 }
 function reset(preserveProfile=false){
- document.body.classList.remove('journey');$('#journeyControls').classList.add('hidden');document.body.classList.add('cover');document.body.classList.remove('flying','landed','departing');stopComic();stopAtmBoss();stopSuicaCheck();hot=[];trainWait=false;flight=null;control=0;
+ document.body.classList.remove('journey');$('#journeyControls').classList.add('hidden');$('#railSwitches').classList.add('hidden');document.body.classList.add('cover');document.body.classList.remove('flying','landed','departing');stopComic();stopAtmBoss();stopSuicaCheck();hot=[];trainWait=false;flight=null;control=0;
  if(timer)clearInterval(timer);timer=null;
  S={stage:0,passes:[],cash:[],suica:0,adultCards:0,childCards:0,verificationRequested:false,payReady:null,age:false,window:false,language:false,cleaned:false,reserved:[],extra:[],away:[],late:false,seconds:0,landed:false,phase:'intro',moves:0};
  resetPassport(preserveProfile);S.profile=passportProfile?.id??null;started=false;active=passportProfile?.id??0;walking=null;startTime=performance.now();sceneStart=startTime;
@@ -44,7 +44,7 @@ function toast(msg){$('#toast').textContent=msg;$('#toast').classList.add('visib
 function choose(i){if(!$('#modal').classList.contains('hidden'))return;if(walking){toast('Moment, postava právě dochází k cíli.');return}if(S.away.includes(i)){toast('Tato postava už sedí ve vlaku.');return}active=i;play(520,.07);update();if(started&&S.stage!==0&&!$('#modal').classList.contains('hidden'))return;if(started&&S.stage>0&&S.stage<6)speak(people[i].name,['„Já vím, co znamenají skoro všechny cedule.“','„Já mám kartu. Ale kdo rozumí tomu automatu?“','„Hlavně klid. A kde je bankomat?“','„Jsem rychlejší než ta fronta!“','„Můžu se podívat na ty malé nápisy?“'][i],2900)}
 function move(x){const p=people[active];p.flip=x<p.x?-1:1;p.target=Math.max(65,Math.min(W-65,x))}
 function travel(n){
- document.body.classList.remove('flying','landed','departing','journey');$('#journeyControls').classList.add('hidden');flight=null;active=n===1?(passportProfile?.id??0):active;S.stage=n;sceneStart=performance.now();walking=null;closeModal();$('#heat').classList.add('hidden');
+ document.body.classList.remove('flying','landed','departing','journey');$('#journeyControls').classList.add('hidden');$('#railSwitches').classList.add('hidden');flight=null;active=n===1?(passportProfile?.id??0):active;S.stage=n;sceneStart=performance.now();walking=null;closeModal();$('#heat').classList.add('hidden');
  people.forEach((p,i)=>{p.target=p.x=305+i*122;p.flip=1});
  if(n===1)speak('Honza','„Vítejte v Japonsku! Zaprvé: správná fronta. Zadruhé: žádná improvizace.“');
  if(n===2)speak('Eva','„Všichni máme pas. Teď potřebujeme jeny. Bankomat, nebo automat na nudle?“');

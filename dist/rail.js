@@ -49,26 +49,99 @@ Object.assign(TOKYO_NODES.koma,{4:0,5:43});
 Object.assign(TOKYO_NODES.sugamo,{4:-5,5:-48});
 Object.assign(TOKYO_NODES.yukawa,{4:0,5:28});
 Object.assign(TOKYO_NODES.itabashi,{4:-23,5:27});
-const RAIL_LEVELS=[
- {title:'Keisei Skyliner',color:'#5aaade',route:['nrt1','nrt2','yukawa','chiba','shin','taka','aoto','nip'],switches:{nrt2:['knarita','yukawa'],taka:['aoto','shiba'],nip:['kueno','STOP']},traffic:[{name:'Access Express',route:['taka','shin','chiba','yukawa','nrt2','nrt1'],delay:1.6,speed:2.55},{name:'Keisei local',route:['chiba','shin','taka','aoto','nip','kueno'],delay:0,speed:2.9},{name:'Access 03',route:['nip','aoto','taka','shin','chiba','yukawa','nrt2','nrt1'],delay:18,speed:2.6}],budget:60,passengers:2},
- {title:'JR Yamanote · JY',color:'#8dc44b',route:['nip','nnip','tabata','koma','sugamo'],switches:{nip:['ugui','nnip'],tabata:['oji','koma'],sugamo:['otsuka','STOP']},traffic:[{name:'Yamanote 02',route:['tabata','nnip','nip','ugui'],delay:.8,speed:2.5},{name:'Yamanote 05',route:['sugamo','koma','tabata','nnip','nip'],delay:2.5,speed:2.35},{name:'JR local',route:['nnip','tabata','koma','sugamo','otsuka','ike'],delay:0,speed:2.8},{name:'Yamanote 08',route:['otsuka','sugamo','koma','tabata','nnip','nip'],delay:12.5,speed:2.4}],budget:38,passengers:1},
- {title:'Toei Mita · I',color:'#5d9ef2',route:['sugamo','nishi'],switches:{sugamo:['sengoku','nishi'],nishi:['itabashi','STOP']},traffic:[{name:'Mita 02',route:['nishi','sugamo','sengoku','hakusan'],delay:0,speed:3.3},{name:'Mita 04',route:['itabashi','nishi','sugamo','sengoku'],delay:3.1,speed:3.1},{name:'Mita 06',route:['itabashi','nishi','sugamo','sengoku'],delay:10.0,speed:2.9}],budget:23,passengers:1}
+// Additional real Tokyo corridors, with intermediate stations omitted. Transfer
+// complexes share schematic nodes. Cross-line switches are invented for play.
+const EXTRA_NODES={
+ kitasenju:['Kita-senju','北千住',795,123,0,-13],machiya:['Machiya','町屋',760,189,12,-13],
+ oshiage:['Oshiage','押上',1125,345,0,-14],asakusa:['Asakusa','浅草',1007,354,0,-15],
+ inari:['Inarichō','稲荷町',909,351,0,-13],asakusabashi:['Asakusabashi','浅草橋',920,451,0,-16],
+ nihon:['Nihombashi','日本橋',912,514,0,-15],kayaba:['Kayabachō','茅場町',997,540,0,-13],
+ ginza:['Ginza','銀座',678,537,-6,25],hibiya:['Hibiya','日比谷',627,574,0,24],
+ kasumi:['Kasumigaseki','霞ケ関',577,512,0,-13],akasaka:['Akasaka-mitsuke','赤坂見附',477,490,-10,24],
+ omote:['Omotesandō','表参道',358,467,0,-15],roppongi:['Roppongi','六本木',430,548,0,-13],
+ otemachi:['Ōtemachi','大手町',731,442,0,-17],nezu:['Nezu','根津',708,323,0,-13],
+ honkom:['Hon-komagome','本駒込',592,310,0,-13],korakuen:['Kōrakuen / Kasuga','後楽園・春日',620,448,-32,7],
+ iidabashi:['Iidabashi','飯田橋',492,395,-12,-15],yotsuya:['Yotsuya','四ツ谷',395,424,0,-15],
+ ochano:['Ochanomizu','御茶ノ水',700,387,0,-13],kudanshita:['Kudanshita','九段下',565,431,-5,-13],
+ waseda:['Waseda','早稲田',397,340,0,-14],myoga:['Myōgadani','茗荷谷',478,285,0,-13],
+ nakano:['Nakano','中野',120,337,0,-15],toshima:['Toshimaen','豊島園',158,173,0,-16],
+ nerima:['Nerima','練馬',239,199,0,-16],higashinakano:['Higashi-nakano','東中野',192,369,0,22],
+ higashishin:['Higashi-shinjuku','東新宿',351,365,0,-15],nagata:['Nagatachō','永田町',512,464,0,-13],
+ ryogoku:['Ryōgoku','両国',1035,441,0,-15],kinshi:['Kinshichō','錦糸町',1140,465,0,-15],
+ toyosu:['Toyosu','豊洲',1005,590,0,24],monzen:['Monzen-nakachō','門前仲町',1080,554,0,-13],
+ shirokane:['Shirokane-takanawa','白金高輪',417,571,-20,-12],mita:['Mita','三田',609,608,0,24],
+ akabane:['Akabane-iwabuchi','赤羽岩淵',595,96,0,-13],sumiyoshi:['Sumiyoshi','住吉',1140,535,0,25]
+};
+Object.assign(TOKYO_NODES,EXTRA_NODES);
+Object.assign(TOKYO_NODES.kueno,{4:15,5:-13});
+Object.assign(TOKYO_NODES.aki,{4:0,5:-21});
+Object.assign(TOKYO_NODES.shibuya,{4:32,5:4});
+Object.assign(TOKYO_NODES.shinagawa,{4:0,5:-16});
+Object.assign(TOKYO_NODES.toyosu,{4:0,5:-13});
+// A shared symbol for connected transfer complexes (not a physical junction).
+TOKYO_LINES[0].routes.push(['taka','aoto','oshiage']);
+TOKYO_LINES[2].routes.push(['kasuga','otemachi','hibiya','mita','shirokane','meguro']);
+TOKYO_LINES[3].routes.push(['tabata','nnip','nip','ueno','aki','kanda','tokyo','yurakucho','shimbashi','hamamatsu','tamachi','shinagawa']);
+TOKYO_LINES.push(
+ {name:'Ginza',code:'G',color:'#f8a423',routes:[['asakusa','inari','ueno','kanda','nihon','ginza','shimbashi','akasaka','omote','shibuya']]},
+ {name:'Marunouchi',code:'M',color:'#f45369',routes:[['ike','myoga','korakuen','ochano','otemachi','tokyo','ginza','kasumi','akasaka','yotsuya','shinjuku']]},
+ {name:'Hibiya',code:'H',color:'#b6c1ca',routes:[['kitasenju','ueno','aki','kayaba','ginza','hibiya','kasumi','roppongi','ebisu']]},
+ {name:'Chiyoda',code:'C',color:'#2ec5a0',routes:[['kitasenju','machiya','nnip','nezu','ochano','otemachi','hibiya','kasumi','omote','harajuku']]},
+ {name:'Namboku',code:'N',color:'#38bfb8',routes:[['akabane','oji','koma','honkom','korakuen','iidabashi','yotsuya','nagata','shirokane','meguro']]},
+ {name:'Tōzai',code:'T',color:'#42c9fc',routes:[['nakano','taka2','waseda','iidabashi','kudanshita','otemachi','nihon','kayaba','monzen']]},
+ {name:'JR Chūō-Sōbu',code:'JB',color:'#efd24d',routes:[['nakano','higashinakano','shinjuku','yoyogi','yotsuya','iidabashi','ochano','aki','asakusabashi','ryogoku','kinshi']]},
+ {name:'Toei Ōedo',code:'E',color:'#cc73b8',routes:[['toshima','nerima','higashinakano','shinjuku','yoyogi','roppongi','hamamatsu','monzen','ryogoku','asakusabashi','kasuga','iidabashi','higashishin','shinjuku']]},
+ {name:'Toei Asakusa',code:'A',color:'#f47c6d',routes:[['oshiage','asakusa','asakusabashi','nihon','shimbashi','hamamatsu','mita']]},
+ {name:'Hanzōmon',code:'Z',color:'#a58cf5',routes:[['shibuya','omote','nagata','kudanshita','otemachi','sumiyoshi','kinshi','oshiage']]},
+ {name:'Yūrakuchō',code:'Y',color:'#cbab77',routes:[['ike','iidabashi','nagata','yurakucho','toyosu']]}
+);
+TOKYO_LINES.slice(0,4).forEach((l,i)=>l.code=['KS','JY','I','JK'][i]);
+// These shared city switches are automatic until a player manually overrides them.
+const CITY_SWITCHES={ueno:['AUTO','kanda','aki'],otemachi:['AUTO','tokyo','hibiya'],iidabashi:['AUTO','kudanshita','ochano'],aki:['AUTO','kayaba','asakusabashi']};
+const traffic=(name,route,delay,speed,color)=>({name,route,delay,speed,color});
+const CITY_TRAFFIC=[
+ traffic('Ginza 01',['asakusa','inari','ueno','kanda','nihon','ginza','shimbashi','akasaka','omote','shibuya'],.3,1.8,'#f8a423'),
+ traffic('Marunouchi 14',['ike','myoga','korakuen','ochano','otemachi','tokyo','ginza','kasumi','akasaka','yotsuya','shinjuku'],1.6,1.9,'#f45369'),
+ traffic('Tōzai 12',['nakano','taka2','waseda','iidabashi','kudanshita','otemachi','nihon','kayaba','monzen'],0,1.7,'#42c9fc'),
+ traffic('Chūō-Sōbu 07',['shinjuku','yoyogi','yotsuya','iidabashi','ochano','aki','asakusabashi','ryogoku','kinshi'],5.0,2.1,'#efd24d'),
+ traffic('Hibiya 03',['kitasenju','ueno','aki','kayaba','ginza','hibiya','kasumi','roppongi','ebisu'],7.0,1.75,'#b6c1ca'),
+ traffic('Chiyoda 22',['kitasenju','machiya','nnip','nezu','ochano','otemachi','hibiya','kasumi','omote','harajuku'],8.5,2.2,'#2ec5a0'),
+ traffic('Namboku 05',['akabane','oji','koma','honkom','korakuen','iidabashi','yotsuya','nagata','shirokane','meguro'],2.4,1.95,'#38bfb8'),
+ traffic('Asakusa 09',['oshiage','asakusa','asakusabashi','nihon','shimbashi','hamamatsu','mita'],3.2,1.8,'#f47c6d'),
+ traffic('Yūrakuchō 18',['toyosu','yurakucho','nagata','iidabashi','ike'],1.0,2.0,'#cbab77'),
+ traffic('Ōedo 11',['toshima','nerima','higashinakano','shinjuku','yoyogi','roppongi','hamamatsu','monzen','ryogoku','asakusabashi','kasuga','iidabashi'],4.8,1.8,'#cc73b8')
 ];
+const RAIL_LEVELS=[
+ {title:'Keisei Skyliner',color:'#5aaade',route:['nrt1','nrt2','yukawa','chiba','shin','taka','aoto','nip'],switches:{nrt2:['knarita','yukawa'],taka:['aoto','shiba'],aoto:['oshiage','nip'],nip:['kueno','STOP']},traffic:[{name:'Access Express',route:['taka','shin','chiba','yukawa','nrt2','nrt1'],delay:1.6,speed:2.55},{name:'Keisei local',route:['chiba','shin','taka','aoto','nip','kueno'],delay:0,speed:2.9},{name:'Access 03',route:['nip','aoto','taka','shin','chiba','yukawa','nrt2','nrt1'],delay:18,speed:2.6},traffic('Keisei Oshiage',['shin','taka','aoto','oshiage'],28,2.4,'#227cb3')],budget:76,passengers:2},
+ {title:'JR Yamanote · JY',color:'#8dc44b',route:['nip','nnip','tabata','koma','sugamo'],switches:{nip:['ugui','nnip'],tabata:['oji','koma'],sugamo:['otsuka','STOP']},traffic:[{name:'Yamanote 02',route:['tabata','nnip','nip','ugui'],delay:.8,speed:2.5},{name:'Yamanote 05',route:['sugamo','koma','tabata','nnip','nip'],delay:2.5,speed:2.35},{name:'JR local',route:['nnip','tabata','koma','sugamo','otsuka','ike'],delay:0,speed:2.8},{name:'Yamanote 08',route:['otsuka','sugamo','koma','tabata','nnip','nip'],delay:12.5,speed:2.4},traffic('Keihin-Tōhoku 04',['nnip','tabata','oji'],16,2.2,'#60b6ce')],budget:48,passengers:1},
+ {title:'Toei Mita · I',color:'#5d9ef2',route:['sugamo','nishi'],switches:{sugamo:['sengoku','nishi'],nishi:['itabashi','STOP']},traffic:[{name:'Mita 02',route:['nishi','sugamo','sengoku','hakusan'],delay:0,speed:3.3},{name:'Mita 04',route:['itabashi','nishi','sugamo','sengoku'],delay:3.1,speed:3.1},{name:'Mita 06',route:['itabashi','nishi','sugamo','sengoku'],delay:10.0,speed:2.9},traffic('Mita 17',['sengoku','sugamo','nishi','itabashi'],6.0,2.1,'#5d9ef2')],budget:32,passengers:1}
+];
+RAIL_LEVELS.forEach((cfg,i)=>{
+ cfg.switches={...cfg.switches,...CITY_SWITCHES};
+ cfg.traffic=[...cfg.traffic,...CITY_TRAFFIC,...CITY_TRAFFIC.slice(0,5).map((v,k)=>({...v,name:v.name.split(' ')[0]+' '+(31+k),delay:v.delay+25+i*2}))];
+});
+const RAIL_JOKES={
+ delay:['Vlak má zpoždění 2 sekundy. Omluva trvá 8 minut.','Cestující dostávají potvrzení o zpoždění delší než jejich jízdenka.','Přednosta stanice se omlouvá i hodinkám.','Hugo: „Takhle by se u nás omlouvali za celý rok!“','Tři zaměstnanci se uklánějí. Čtvrtý se omlouvá za jejich zpoždění.'],
+ diversion:['Cestující chtěli do práce. Dostali neplánovaný výlet za ramenem.','Strojvedoucí se omlouvá mapě. Mapa se neomlouvá.','Přednosta přebíhá na jiné nástupiště. S cedulí „Přesně podle plánu“!','Eva: „Výlet je zdarma? Aha, to není výlet.“','Rozhlas: Děkujeme za použití překvapivé trasy.'],
+ route:['Honza: „Tohle opravdu není ta stanice. Ani přibližně.“','Tomáš: „Můžeme se odtud vrátit na pivo?“'],
+ crash:['Zaměstnanci se omlouvají oběma vlakům, cestujícím i oběma jízdním řádům.','Dva vláčky si daly pusu. Přednosta právě trhá diplom za přesnost.'],
+ timeout:['Přednosta se omlouvá za čekání. Pak se omlouvá, že omluva trvala dlouho.']
+};
 function newRail(level){
  const cfg=RAIL_LEVELS[level],trains=[];
- for(let i=0;i<cfg.passengers;i++)trains.push({id:'P'+i, name:level===0?(i===0?'Eva, Ema, Hugo':'Honza, Tomáš'):'Celá výprava',player:true,at:cfg.route[0],next:null,progress:0,dwell:i?5.0:1.4,hold:true,done:false,index:0,speed:2.05});
- cfg.traffic.forEach((v,i)=>trains.push({id:'A'+i,name:v.name,player:false,path:v.route,at:v.route[0],next:null,progress:0,dwell:v.delay,hold:false,done:false,index:0,speed:v.speed}));
- return {level,trains,switches:Object.fromEntries(Object.keys(cfg.switches).map(k=>[k,0])),time:0,run:false,fault:null,complete:false};
-}
-function railNext(rail,tr){
- if(!tr.player)return tr.path[tr.index+1]||'STOP';
- const cfg=RAIL_LEVELS[rail.level],choices=cfg.switches[tr.at];
- if(choices)return choices[rail.switches[tr.at]];
- return cfg.route[cfg.route.indexOf(tr.at)+1]||'STOP'
+ for(let i=0;i<cfg.passengers;i++)trains.push({id:'P'+i, name:level===0?(i===0?'Eva, Ema, Hugo':'Honza, Tomáš'):'Celá výprava',player:true,at:cfg.route[0],next:null,progress:0,dwell:i?5.0:1.4,hold:true,done:false,index:0,speed:2.05,blocked:0});
+ cfg.traffic.forEach((v,i)=>trains.push({id:'A'+i,name:v.name,player:false,path:v.route,at:v.route[0],next:null,progress:0,dwell:v.delay,hold:false,done:false,index:0,speed:v.speed,color:v.color||cfg.color,blocked:0}));
+ return {level,trains,switches:Object.fromEntries(Object.keys(cfg.switches).map(k=>[k,k==='aoto'||k==='tabata'?1:0])),time:0,run:false,fault:null,complete:false,reliability:100,delays:0,diversions:0,crashes:0,events:[],history:[],lastSwitch:null};
 }
 function railCorrect(rail,tr){
- const route=RAIL_LEVELS[rail.level].route,idx=route.indexOf(tr.at);
- return route[idx+1]||'STOP'
+ return (tr.player?RAIL_LEVELS[rail.level].route[tr.index+1]:tr.path[tr.index+1])||'STOP';
+}
+function railNext(rail,tr){
+ const cfg=RAIL_LEVELS[rail.level],choices=cfg.switches[tr.at],expected=railCorrect(rail,tr);
+ // Other trains use the same points only when their scheduled direction leads
+ // through those points. Trains travelling another direction do not turn back.
+ if(choices&&(tr.player||expected!=='STOP'&&choices.includes(expected))){const selected=choices[rail.switches[tr.at]];return selected==='AUTO'?expected:selected;}
+ return expected;
 }
 function railOccupied(rail,a,b,skip){
  return rail.trains.find(tr=>tr!==skip&&!tr.done&&tr.next&&((tr.at===a&&tr.next===b)||(tr.at===b&&tr.next===a)));
@@ -77,7 +150,26 @@ function railSignal(rail,tr){
  if(tr.done)return 'arrived';
  if(tr.next)return tr.hold?'holding':'moving';
  const next=railNext(rail,tr);
- return next!=='STOP'&&railOccupied(rail,tr.at,next,tr)?'red':tr.hold?'holding':'green'
+ return next!=='STOP'&&railOccupied(rail,tr.at,next,tr)?'red':tr.hold||next==='STOP'&&!tr.player&&railCorrect(rail,tr)!=='STOP'?'holding':'green'
+}
+function railIncident(r,kind,tr,at,other=null){
+ const penalty={delay:3,diversion:12,route:16,crash:35,timeout:15}[kind];
+ if(kind==='delay')r.delays++;
+ if(kind==='diversion'||kind==='route')r.diversions++;
+ if(kind==='crash')r.crashes++;
+ r.reliability=Math.max(0,r.reliability-penalty);
+ const texts=RAIL_JOKES[kind],event={kind,train:tr?.name||'Výprava',at,other:other?.name,number:r.history.length+1,time:r.time,joke:texts[r.history.length%texts.length]};
+ r.history.push(event);r.events.push(event);
+ return event
+}
+function railFail(r,kind,tr,at,other=null){
+ if(r.fault)return;
+ const e=railIncident(r,kind,tr,at,other);
+ r.fault={kind,train:e.train,at,other:e.other};
+}
+function railBlocked(r,tr,dt){
+ tr.blocked+=dt;
+ if(tr.blocked>=(tr.player?3.8:2.25)&&!tr.delayReported){tr.delayReported=true;railIncident(r,'delay',tr,tr.at)}
 }
 function railTick(rail,dt){
  if(!rail.run||rail.fault||rail.complete)return;
@@ -89,24 +181,36 @@ function railTick(rail,dt){
    if(tr.progress>=1){
     const from=tr.at;tr.at=tr.next;tr.next=null;tr.progress=0;tr.index++;
     if(tr.player){
-     if(!RAIL_LEVELS[rail.level].route.includes(tr.at)){rail.fault={kind:'route',train:tr.name,at:tr.at};return}
-     tr.dwell=2.15;
-    }else tr.dwell=.42;
+     if(RAIL_LEVELS[rail.level].route[tr.index]!==tr.at){railFail(rail,'route',tr,tr.at);return}
+     tr.dwell=1.75;
+    }else if(tr.diverted){
+     // Wrong-platform train stops and is taken out of service for recovery.
+     // Keep its marker visible briefly so the mistaken branch is apparent.
+     tr.done=true;tr.retiredAt=rail.time;
+    }else tr.dwell=.36;
    }
    continue
   }
   tr.dwell=Math.max(0,tr.dwell-dt);
-  if(tr.dwell>0||tr.hold)continue;
-  const next=railNext(rail,tr);
-  if(next==='STOP'){tr.done=true;continue}
+  if(tr.dwell>0)continue;
+  if(tr.hold){railBlocked(rail,tr,dt);continue}
+  const next=railNext(rail,tr),expected=railCorrect(rail,tr),wrong=next!==expected;
+  if(next==='STOP'){
+   if(wrong){railBlocked(rail,tr,dt);continue}
+   tr.done=true;continue
+  }
   const conflict=railOccupied(rail,tr.at,next,tr);
   if(conflict){
-   if(tr.player){rail.fault={kind:'signal',train:tr.name,other:conflict.name,at:tr.at};return}
-   // Background trains respect the simulator's occupancy signals.
-   continue
+   // Correctly routed automatic trains brake; a misrouted train or a player
+   // overriding a signal can cause a comic emergency collision.
+   if(tr.player||wrong){railFail(rail,'crash',tr,tr.at,conflict);return}
+   railBlocked(rail,tr,dt);continue
   }
+  tr.blocked=0;tr.delayReported=false;
+  if(!tr.player&&wrong){tr.diverted=true;railIncident(rail,'diversion',tr,next)}
   tr.next=next;tr.progress=0;
  }
  rail.complete=rail.trains.filter(x=>x.player).every(x=>x.done);
+ if(!rail.complete&&rail.time>RAIL_LEVELS[rail.level].budget)railFail(rail,'timeout',null,RAIL_LEVELS[rail.level].route[0]);
 }
-if(typeof module!=='undefined')module.exports={TOKYO_NODES,TOKYO_LINES,RAIL_LEVELS,newRail,railNext,railCorrect,railOccupied,railSignal,railTick};
+if(typeof module!=='undefined')module.exports={TOKYO_NODES,TOKYO_LINES,RAIL_LEVELS,newRail,railNext,railCorrect,railOccupied,railSignal,railTick,railFail};

@@ -132,11 +132,19 @@ two separate trains and reunite at Nippori. The dispatcher game follows actual
 station connections: Narita Airport T1 → Nippori (Keisei Skyliner / Narita Sky
 Access), Nippori → Nishi-Nippori → Tabata → Komagome → Sugamo (JR Yamanote),
 and Sugamo → Nishi-Sugamo (Toei Mita). The map shows the entire Yamanote loop
-and connected route portions, not a complete official subway diagram. Track
+and selected corridors of fifteen operators/lines, including the Ginza, Marunouchi,
+Hibiya, Chiyoda, Namboku, Tōzai, Hanzōmon, Yūrakuchō, Ōedo, Asakusa and
+JR Chūō-Sōbu lines. Intermediate stops are omitted; transfer complexes and
+route colors are schematic, not a complete official subway diagram. Track
 geometry, timetable, single-block occupancy, branches and manual control are
 simplified **game mechanics**, not Japanese railway operating instructions.
 Train 1 and train 2 have independent stop/continue controls; set switches
-before departing, hold at red signals, and select STOP at the destination.
+directly on the map before departing, hold at red signals, and select STOP at the destination.
+Other trains have independent timetables but react to shared switch overrides;
+AUTO junctions can be left to the schedule or manually overridden. Waits,
+wrong destinations, or emergency collisions reduce network reliability and
+queue animated station-staff apologies. The simulation pauses during each
+comedy cutaway, and the final reliability score rewards safe dispatch.
 The two transfers are short, timed colored-arrow choices.
 
 The night walk is a free-roaming isometric exploration game around
@@ -170,12 +178,14 @@ itself); the other arrangements switch to clacking railway rhythms and a
 dark night melody.
 
 Official references for the route:
+- [Tokyo Metro network map](https://www.tokyometro.jp/en/subwaymap/index.html)
 - [Keisei Skyliner route](https://www.keisei.co.jp/keisei/tetudou/skyliner/us/traffic/skyliner_1101.php)
 - [Toei Sugamo (I-15)](https://www.kotsu.metro.tokyo.jp/eng/subway_stations/sugamo.html)
 - [Toei Nishi-sugamo (I-16)](https://www.kotsu.metro.tokyo.jp/eng/subway_stations/nishi-sugamo.html)
 
-Run `node tests/rail.cjs` to verify zero-conflict routes, wrong-switch and
-occupied-block failures. `node tests/music.cjs` checks the background-music
+Run `node tests/rail.cjs` to verify all three perfect dispatch routes,
+network topology, automatic routing, diversions, delays, emergency collisions,
+and queued apology events. `node tests/music.cjs` checks the background-music
 mute/resume behavior with a mocked audio clock.
 
 ## Angry ATM: Bitva o jeny (arcade fighter)
