@@ -56,20 +56,51 @@ for(let seed=1;seed<=30;seed++){
 assert(smart>=24&&tomas>=24);assert(punch<=15&&kick<=15,'Button mashing should be much less reliable');
 d=newAtmDuel(1);atmStart(d);advance(d,35);assert.equal(d.phase,'lost');assert.equal(d.p.hp,0);
 d=newAtmDuel(1);atmStart(d);d.remaining=.1;advance(d,.2);assert.equal(d.phase,'lost');assert.equal(d.remaining,0);
-// Regression: actual ATM menu's wrong choice dispatches the boss; correct choice still pays.
-const game=fs.readFileSync('dist/game.js','utf8');
-let options=[],title='',bosses=[],comics=0,money=[],box={
- S:{stage:2,cash:money},active:1,people:[{name:'Honza'},{name:'Eva'},{name:'Tomáš'}],
- requireChar:()=>true,toast(){},openModal(t,sub,screen,o){title=t;options=o},
- $:selector=>selector==='#modal h2'?{textContent:title}:{textContent:''},danger(){},setTimeout(){},
- startAtmBoss(l,m){bosses.push([l,m])},comicReward(){comics++},passportMistake(){},closeModal(){},update(){},setHot(){},jingle(){},speak(){}
+// Regression: run actual menu, gag selection, comic lifecycle and completion callbacks.
+const game=fs.readFileSync('dist/game.js','utf8'),comedy=fs.readFileSync('dist/comedy.js','utf8');
+let options=[],title='',bosses=[],panels=[],money=[],closed=0;
+const dialog={hidden:false},modal={querySelector:s=>s==='.dialog'?dialog:null,append:p=>panels.push(p)};
+function mockPanel(){
+ const children={strong:{},p:{},canvas:{getContext:()=>({})},button:{focus(){}}};
+ return {removed:false,querySelector:s=>children[s],setAttribute(){},remove(){this.removed=true}}
+}
+const box={
+ S:{stage:2,cash:money},active:1,people:[{name:'Honza'},{name:'Eva'},{name:'Tomáš'}],atmBoss:null,dialogClose:true,
+ requireChar:()=>true,toast(){},openModal(t,sub,screen,o){title=t;options=o;dialog.hidden=false;this.dialogClose=true},
+ $:selector=>selector==='#modal h2'?{textContent:title}:selector==='#modal'?modal:selector==='#modal .dialog'?dialog:{textContent:''},
+ document:{createElement:mockPanel},performance:{now:()=>1},danger(){},setTimeout(){},play(){},
+ startAtmBoss(l,m){bosses.push([l,m]);assert(!dialog.hidden,'Original dialogue restored before boss starts')},
+ passportMistake(){},closeModal(){closed++},update(){},setHot(){},jingle(){},speak(){}
 };
-vm.createContext(box);vm.runInContext(game.slice(game.indexOf('function bad('),game.indexOf('function signPassport('))+game.slice(game.indexOf('function atm(){'),game.indexOf('function vending(){')),box);
-let button=label=>({textContent:label,classList:{add(){},remove(){}}});
+vm.createContext(box);
+vm.runInContext(comedy.slice(comedy.indexOf('let comic='),comedy.indexOf('function passportMistake('))+comedy.slice(comedy.indexOf('function airportComic('),comedy.indexOf('function drawComic(')),box);
+vm.runInContext(game.slice(game.indexOf('function bad('),game.indexOf('function signPassport('))+game.slice(game.indexOf('function atmMistake('),game.indexOf('function vending(')),box);
+const button=label=>({textContent:label,classList:{add(){},remove(){}}});
 function pick(label){const o=options.find(x=>x.label===label);assert(o,label);o.action(button(label))}
-box.atm();pick('残高照会');assert.equal(bosses.length,1);assert.equal(comics,0);assert.equal(money.length,0);
-pick('お引き出し · ¥');pick('¥ 1 000 000');assert.equal(bosses.length,2);assert.equal(money.length,0);
-pick('¥ 10 000');assert.deepEqual(money,[1]);assert.equal(bosses.length,2);
-box.S.stage=3;title='Suica';box.bad(button('wrong'),'wrong');assert.equal(comics,1);
+const state=()=>vm.runInContext('comic',box);
+for(const [label,kind,translation] of [
+ ['残高照会','balance','Zjištění zůstatku'],['振込','receipt','Bankovní převod'],['暗証番号変更','robot','Změna PINu'],
+ ['¥ 100','coin','malý výběr'],['¥ 1 000 000','million','milionový výběr'],['キャンセル','cancel','Zrušení operace']
+]){
+ box.atm();if(label.startsWith('¥')||label==='キャンセル')pick('お引き出し · ¥');
+ const n=bosses.length;pick(label);assert.equal(bosses.length,n);assert(dialog.hidden);
+ assert.equal(state().kind,kind);assert.equal(state().atm,true);assert.equal(state().duration,6000);
+ assert(state().panel.querySelector('p').textContent.includes(translation));
+ assert.equal(box.dialogClose,false);assert.equal(money.length,0);
+ // User may skip the gag; it must still trigger exactly one boss.
+ box.stopComic(true);assert.equal(bosses.length,n+1);assert.equal(bosses[n][0],label);
+ box.stopComic(true);assert.equal(bosses.length,n+1);assert.equal(money.length,0);
+}
+// Reset/abandonment must not start a fight or credit the cash.
+box.atm();pick('残高照会');box.stopComic(false);assert.equal(bosses.length,6);
+box.atm();pick('お引き出し · ¥');pick('¥ 10 000');assert(state().cash);assert.equal(state().duration,3800);assert(!state().atm);assert.equal(money.length,0);
+box.stopComic(false);assert.equal(money.length,0);
+for(const customer of [1,2]){
+ box.active=customer;box.atm();pick('お引き出し · ¥');pick('¥ 10 000');assert(state().cash);assert.equal(money.length,customer-1);
+ box.stopComic(true);assert.equal(money.length,customer);assert.equal(money[customer-1],customer);assert.equal(bosses.length,6);
+ box.stopComic(true);assert.equal(money.length,customer);
+}
+assert.equal(closed,2);
+box.S.stage=3;title='Suica';box.bad(button('wrong'),'wrong');assert(state());assert(!state().atm);assert.equal(state().duration,4300);box.stopComic(true);assert.equal(bosses.length,6);
 console.log('Arcade model: spatial attacks, movement, jumping, ducking, guard, meter, AI and timeout verified.');
 console.log('30 seeds each: Eva tactical '+smart+'/30, Tomáš tactical '+tomas+'/30, punch-spam '+punch+'/30, kick-spam '+kick+'/30. ATM menu regression passed.');

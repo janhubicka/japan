@@ -95,14 +95,30 @@ function openModal(title,sub,screen,options,extra='',close=true){
  if(/ATM|Suica|指定席|特急券|JR 東日本/.test(title)){options=options.slice();for(let i=options.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[options[i],options[j]]=[options[j],options[i]]}}options.forEach(o=>{const b=document.createElement('button');b.className='choice '+(o.primary?'primary':'');b.textContent=o.label;b.onclick=()=>{play(430,.08);o.action(b)};m.querySelector('.menu').append(b)});if(S.stage===5&&!S.late&&timer){m.querySelector('.dialog').insertAdjacentHTML('afterbegin','<b id="remaining">'+$('#clock').textContent+'</b>')}if(close)m.querySelector('.close').onclick=closeModal;dialogClose=close;
 }
 function closeModal(){ stopAtmBoss();S.rhythmQuiet=false;music.sync();stopComic();$('#modal').classList.add('hidden');dialogClose=null}
-function bad(b,msg){b.classList.add('wrong');$('#modal .msg').textContent=msg;danger();setTimeout(()=>b.classList.remove('wrong'),400);if(S.stage===1||/Honza u okénka/.test($('#modal h2')?.textContent||''))passportMistake(b.textContent);else if(S.stage===2&&/^ATM/.test($('#modal h2')?.textContent||''))startAtmBoss(b.textContent,msg);else if((S.stage===2||S.stage===3)&&/ATM|Suica|JR 東日本/.test($('#modal h2')?.textContent||''))comicReward(b.textContent)}
+function bad(b,msg){b.classList.add('wrong');$('#modal .msg').textContent=msg;danger();setTimeout(()=>b.classList.remove('wrong'),400);if(S.stage===1||/Honza u okénka/.test($('#modal h2')?.textContent||''))passportMistake(b.textContent);else if(S.stage===2&&/^ATM/.test($('#modal h2')?.textContent||''))atmMistake(b.textContent,msg);else if((S.stage===2||S.stage===3)&&/ATM|Suica|JR 東日本/.test($('#modal h2')?.textContent||''))comicReward(b.textContent)}
 const err=(label,msg)=>({label,action:b=>bad(b,msg)});
 function signPassport(){if(!requireChar([0],'„Na ceduli jsou samé znaky! Honzo?“'))return;openModal('入国審査 · Imigrace','Honza rozpoznává cedule. Která fronta je pro naši rodinu?','<small>NARITA TERMINAL</small>どの列に並びますか？',[{label:'外国人 · Foreign visitors',action:()=>{S.correctLine=true;airportComic('passport-line','Správná fronta!','Honza zařadí celou výpravu jako v dokonale nacvičeném japonském baletu.',()=>{closeModal();update();setHot();jingle();speak('Honza','„Gaikokujin. Cizinci! Tudy, prosím.“')})}},err('日本人 · Japanese nationals','Nejsme japonští občané!'),err('乗継 · Transfer','Nečekáme na další let.'),err('トイレ · Toilet','Tohle je toaleta!')])}
 function passport(){if(!S.correctLine){speak('Úředník','„Next? Foreign residents? Which line?“');toast('Nejprve přeložte ceduli s Honzou.');return}if(S.passes.includes(active)){toast(people[active].name+' už má razítko.');return}
  let p=people[active];openModal('Pasová kontrola',''+p.name+' stojí před přepážkou. Vyber správný doklad.','<small>IMMIGRATION</small>「パスポートをお願いします。」',[{label:'Předložit pas',action:()=>{if(!S.passes.includes(active))S.passes.push(active);airportComic('passport-good','VÍTEJTE V JAPONSKU!','Úředník spustí nečekaně slavnostní razítkovací ceremonii.',()=>{closeModal();jingle();speak('Úředník','„Welcome to Japan!“ Razítko získává '+p.name+'!');update();setHot()})}},err('Ukázat batoh','To není cestovní doklad.'),err('Nabídnout řízek','Úředník odmítá snídani.'),err('Mávnout rukou','Úředník ukazuje na pas.')]);}
+function atmMistake(label,msg){
+ if(comic||atmBoss||S.stage!==2||![1,2].includes(active))return;
+ // Finish (or skip) the explanation first. A reset cancels rather than launching a stale boss.
+ dialogClose=false;
+ comicReward(label,()=>startAtmBoss(label,msg),{atm:true,explain:msg});
+}
+function atmWithdraw(){
+ const customer=active,session=S;
+ if(comic||atmBoss||S.stage!==2||![1,2].includes(customer)||S.cash.includes(customer))return;
+ dialogClose=false;
+ airportComic('atm-cash','VÝBĚR HOTOVOSTI · ¥ 10 000','Bankomat odpočítá a vydá bankovku. Všechno v naprostém pořádku.',()=>{
+  if(S!==session||S.stage!==2||S.cash.includes(customer))return;
+  S.cash.push(customer);closeModal();update();setHot();jingle();
+  speak(people[customer].name,'„Deset tisíc jenů! Automat mi dokonce poděkoval.“')
+ },{cash:true});
+}
 function atm(){if(!requireChar([1,2],'„Já nemám přístup k penězům. Zkus Evu nebo Tomáše.“'))return;if(S.cash.includes(active)){toast('Peníze už vyzvednuty. Ještě druhý dospělý.');return}
  openModal('ATM · お引き出し','Displej je přepnutý do japonštiny a hlas mluví závratnou rychlostí.','<small>WELCOME</small>お取引を選んでください',[err('残高照会','Zůstatek. To není výběr.'),{label:'お引き出し · ¥',action:()=>atmAmount()},err('振込','Převod peněz! Raději ne.'),err('暗証番号変更','Ne, PIN měnit nechceme.')]);}
-function atmAmount(){openModal('ATM · Výběr','Kolik jenů má podle Honzy smysl vybrat na první část cesty?','<small>金額を指定してください</small>¥ _____',[err('¥ 100','Na vlak by to nestačilo.'),{label:'¥ 10 000',action:()=>{S.cash.push(active);closeModal();update();setHot();jingle();speak(people[active].name,'„Deset tisíc jenů! Automat mi dokonce poděkoval.“')}},err('¥ 1 000 000','Příliš ambiciózní!'),err('キャンセル','Storno. Zkus to znovu.')]);}
+function atmAmount(){openModal('ATM · Výběr','Kolik jenů má podle Honzy smysl vybrat na první část cesty?','<small>金額を指定してください</small>¥ _____',[err('¥ 100','Na vlak by to nestačilo.'),{label:'¥ 10 000',action:atmWithdraw},err('¥ 1 000 000','Příliš ambiciózní!'),err('キャンセル','Storno. Zkus to znovu.')]);}
 function vending(){
  const drinks=[
  ['Zelený čaj','drink-tea','Čajový obřad v ceně!','Automat se ukloní a servíruje čaj jako mistr čajového obřadu.'],

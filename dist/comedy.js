@@ -14,12 +14,14 @@ const gags=[
  ['single','Hádka o jedinou kartu','Pět cestovatelů. Jedna karta. To nemůže dopadnout dobře.'],
  ['gate','Dokonalá fronta','Vstupenky jsou připravené. Kam se ale poděla Suica?']
 ];
-function comicReward(label){
+function comicReward(label,onEnd=null,opts={}){
  if(comic)return;
  let index=({'¥ 100':0,'¥ 1 000 000':1,'残高照会':7,'暗証番号変更':5,'振込':2,'キャンセル':8,'定期券':4,'入場券':10,'払い戻し':6,'指定席':4,'領収書':2,'1 枚':9,'3 枚':9,'10 枚':3,'Cancel · 取消':8,'領収書のみ':2,'電子マネー':5})[label]??2;
  const [kind,title,caption]=gags[index];
  S.machineMistakes=(S.machineMistakes||0)+1;
- airportComic(kind,title,caption);
+ const translation={'¥ 100':'¥ 100 · malý výběr','¥ 1 000 000':'¥ 1 000 000 · milionový výběr','残高照会':'残高照会 · Zjištění zůstatku','暗証番号変更':'暗証番号変更 · Změna PINu','振込':'振込 · Bankovní převod','キャンセル':'キャンセル · Zrušení operace'}[label];
+ const explain=opts.atm?(translation||label)+' — '+opts.explain+' '+caption:caption;
+ airportComic(kind,opts.atm?(translation||title):title,explain,onEnd,opts);
 }
 function passportMistake(label){
  const errors={
@@ -33,15 +35,16 @@ function passportMistake(label){
  };
  airportComic(...(errors[label]||['passport-denied','Tohle není pas!','Úředník se zatváří jako přísný profesor matematiky.']));
 }
-function airportComic(kind,title,caption,onEnd=null){
+function airportComic(kind,title,caption,onEnd=null,opts={}){
  if(comic)return;
  const modal=$('#modal'),panel=document.createElement('div');
  panel.className='comic-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label',title);
  panel.innerHTML='<div class="comic-heading"><strong></strong><button class="close">Přeskočit ▶</button></div><canvas width="960" height="420" aria-label="Komická animace"></canvas><p></p><div class="comic-time"></div>';
  panel.querySelector('strong').textContent=title;panel.querySelector('p').textContent=caption;
  modal.querySelector('.dialog').hidden=true;modal.append(panel);
- comic={kind,begin:performance.now(),g:panel.querySelector('canvas').getContext('2d'),panel,i:active,session:S,stage:S.stage,onEnd};
+ comic={kind,begin:performance.now(),g:panel.querySelector('canvas').getContext('2d'),panel,i:active,session:S,stage:S.stage,onEnd,atm:!!opts.atm,cash:!!opts.cash,duration:opts.atm?6000:opts.cash?3800:4300};
  panel.querySelector('button').onclick=()=>stopComic(true);panel.querySelector('button').focus();
+ if(opts.cash)return; // The normal transaction already has its established completion cue.
  const cheerful=/good|verified|passport-line$|suica-win|drink/.test(kind);
  const notes=cheerful?[523,659,784,1047,880,1175]:kind==='million'?[523,659,784,1047,1319,196]:kind==='coin'?[784,1047,1319,164]:[523,392,330,294,392,196];
  notes.forEach((n,j)=>setTimeout(()=>{if(comic?.panel===panel)play(n,.17,j===notes.length-1&&!cheerful?'sawtooth':'triangle',.065)},j*190));
@@ -53,9 +56,11 @@ function stopComic(finish=false){
 }
 function drawComic(now){
  if(!comic)return;
- const q=comic;if(q.session!==S||q.stage!==S.stage){stopComic();return}if(now-q.begin>4300){stopComic(true);return}
+ const q=comic;if(q.session!==S||q.stage!==S.stage){stopComic();return}if(now-q.begin>=q.duration){stopComic(true);return}
  const {g,kind,i}=q,a=(now-q.begin)/1000,u=Math.max(0,a-.5),w=960,h=420;
  const paper='#f9dfac',ink='#213b46';
+ if(q.cash){drawAtmCash(q,a);q.panel.querySelector('.comic-time').style.setProperty('--remaining',String(Math.max(0,1-a/(q.duration/1000))));return}
+ if(q.atm&&a>=4.1){drawAtmAnger(q,a-4.1);q.panel.querySelector('.comic-time').style.setProperty('--remaining',String(Math.max(0,1-a/(q.duration/1000))));return}
  g.clearRect(0,0,w,h);g.fillStyle=paper;g.fillRect(0,0,w,h);
  // Radiating woodcut strokes and floor.
  g.save();g.globalAlpha=.15;
@@ -71,7 +76,7 @@ function drawComic(now){
   g.save();g.translate(x,y+bob);ellipse(g,0,-8,24,7,'#705a4c44');ellipse(g,0,-34,22,32,'#252e3d',ink,2);ellipse(g,3,-26,15,22,'#fff5dc');ellipse(g,0,-61,18,18,'#252e3d');ellipse(g,6,-65,5,5,'#fff');ellipse(g,7,-65,2,2,ink);poly(g,[[14,-60],[29,-54],[14,-49]],'#ecad43',ink,1);ellipse(g,-8,-3,11,5,'#d59a3d',ink,1);ellipse(g,10,-3,11,5,'#d59a3d',ink,1);g.restore()
  }
  if(/^(passport-|drink-|verify-confusion|suica-win)/.test(kind)){
-  drawAirportComic(q,a,u,card);q.panel.querySelector('.comic-time').style.setProperty('--remaining',String(Math.max(0,1-a/4.3)));return
+  drawAirportComic(q,a,u,card);q.panel.querySelector('.comic-time').style.setProperty('--remaining',String(Math.max(0,1-a/(q.duration/1000))));return
  }
  const panic=u>0?Math.sin(u*19)*Math.exp(-u*.4):0;
  let machineX=kind==='cancel'?610+u*u*64:610;
@@ -130,7 +135,7 @@ function drawComic(now){
    txt(g,'MOJE!   MOJE!',225,105,24,'#a34a34',900,'center')
   }
  }
- q.panel.querySelector('.comic-time').style.setProperty('--remaining',String(Math.max(0,1-a/4.3)));
+ q.panel.querySelector('.comic-time').style.setProperty('--remaining',String(Math.max(0,1-a/(q.duration/1000))));
 }
 function drawAirportComic(q,a,u,card){
  const {g,kind,i}=q,ink='#263b48',good=kind==='passport-good'||kind==='passport-verified'||kind==='passport-line'||kind==='suica-win';
@@ -230,4 +235,80 @@ function victoryOverlay(now){
   txt(c,'5 cestovatelů  ·  5 karet  ·  5 místenek',640,650,21,'#fff0cf',850,'center');
   txt(c,'VÝPRAVA DOKONČENA',640,672,14,'#f4c27e',900,'center')
  }
+}
+
+// A normal successful cash transaction has no combat or chaos.
+function atmComicBackdrop(g){
+ g.fillStyle='#ddc49b';g.fillRect(0,0,960,420);
+ if(art.hall?.naturalWidth){g.drawImage(art.hall,0,0,960,420);g.fillStyle='#f8e6bf22';g.fillRect(0,0,960,420)}
+ round(g,0,350,960,70,2,'#b99b6f',null);
+ for(let i=0;i<12;i++)line(g,[[i*87,350],[i*109-75,420]],'#896f50',1.5);
+ line(g,[[0,350],[960,350]],'#614d40',3);
+}
+function atmComicBanknote(g,x,y,angle=0,scale=1){
+ g.save();g.translate(x,y);g.rotate(angle);g.scale(scale,scale);
+ round(g,-39,-18,78,36,3,'#b8cdb2','#42665b',2);
+ round(g,-35,-14,70,28,2,null,'#648270',1);
+ ellipse(g,-23,0,8,11,'#779884','#42665b',1.3);
+ txt(g,'10000',9,-2,14,'#335d50',900,'center');txt(g,'円',10,11,11,'#335d50',850,'center');
+ g.restore()
+}
+function atmComicFriendly(g,x,base,a){
+ const progress=Math.min(1,Math.max(0,(a-.35)/.8)),thanks=a>2.65;
+ g.save();g.translate(x,base);g.rotate(thanks?Math.sin(Math.min(1,(a-2.65)/.85)*Math.PI)*.07:0);
+ ellipse(g,0,4,91,9,'#263b4744');round(g,-83,-251,166,251,12,'#3b7779','#183b46',4);
+ round(g,-72,-236,144,40,6,'#153e49','#203640',3);txt(g,'ATM',0,-209,30,'#f9e5b7',900,'center');
+ round(g,-66,-180,132,90,7,'#c7e4c1','#203c46',3);
+ if(thanks){line(g,[[-44,-149],[-30,-156],[-17,-148]],'#24424a',4);line(g,[[17,-148],[30,-156],[44,-149]],'#24424a',4)}
+ else {ellipse(g,-27,-150,8,9,'#24424a');ellipse(g,27,-150,8,9,'#24424a');ellipse(g,-28,-152,2,2,'#fff6d5');ellipse(g,26,-152,2,2,'#fff6d5')}
+ g.beginPath();g.arc(0,-137,10,0,Math.PI);g.lineWidth=3;g.strokeStyle='#24424a';g.stroke();
+ txt(g,thanks?'ありがとう':'¥ 10 000',0,-105,17,'#32634e',900,'center');
+ if(a<1.3){round(g,-47,-96,94,4,2,'#9fb7a5',null);round(g,-47,-96,Math.max(1,94*progress),4,2,'#3b9771',null)}
+ round(g,-58,-77,116,17,5,'#162e38','#203c46',2);round(g,-51,-43,102,22,4,'#dec99a','#263b42',3);
+ for(let i=0;i<5;i++)round(g,-43+i*19,-39,12,11,2,'#796c54',null);
+ ellipse(g,60,-201,4,5,'#9be587');g.restore()
+}
+function drawAtmCash(q,a){
+ const {g,i}=q;atmComicBackdrop(g);
+ const machineX=682,base=348,person=people[i],x=408+Math.min(1,a/.7)*75-Math.max(0,Math.min(1,(a-2.7)/.7))*55;
+ atmComicFriendly(g,machineX,base,a);
+ // Cash physically emerges from the slot; the customer takes it and puts it away.
+ g.save();
+ if(a>=1.15&&a<1.95){
+  const u=Math.min(1,(a-1.15)/.55);
+  g.beginPath();g.rect(machineX-59,base-68,118,60);g.clip();
+  atmComicBanknote(g,machineX,base-86+u*40,0,.92)
+ }
+ g.restore();
+ const prev=person.flip;person.flip=1;drawPerson(g,person,x,base,person.scale*1.12,a<.7||a>2.7&&a<3.4?a*10+.01:.01,false);person.flip=prev;
+ if(a>=1.95){
+  const u=Math.min(1,(a-1.95)/.53),noteX=machineX+(x+63-machineX)*u,noteY=base-46-Math.sin(u*Math.PI)*18;
+  if(a<2.8){
+   line(g,[[x+22,base-108],[x+56,base-83],[noteX-24,noteY]],'#263b46',17);
+   line(g,[[x+22,base-108],[x+56,base-83],[noteX-24,noteY]],person.shirt,13);
+   atmComicBanknote(g,noteX,noteY,-.12*u,.93);
+   ellipse(g,noteX-28,noteY+3,8,9,person.skin,'#263b46',2)
+  }else if(a<3.12){atmComicBanknote(g,x+37,base-83+(a-2.8)*100,-.4,.85)}
+ }
+ round(g,278,15,404,58,8,'#143e49ed','#e5c27b',2);
+ txt(g,a<1.15?'ZPRACOVÁVÁM VÝBĚR…':a<2.65?'¥ 10 000 · VYZVEDNĚTE HOTOVOST':'✓  ¥ 10 000 VYZVEDNUTO',480,51,25,a>=2.65?'#b8edb2':'#ffe6b4',950,'center');
+ if(a>2.65){round(g,132,120,240,45,10,'#fff0ce','#28434a',2);txt(g,'„Arigató!“',252,149,23,'#28434a',850,'center')}
+}
+function drawAtmAnger(q,a){
+ const {g,i}=q;atmComicBackdrop(g);
+ const amount=Math.min(1,a/.65),jitter=Math.sin(a*38)*amount*6;
+ g.save();g.translate(jitter,0);
+ for(let j=0;j<20;j++){const ang=j*Math.PI/10;line(g,[[665+Math.cos(ang)*113,201+Math.sin(ang)*90],[665+Math.cos(ang)*620,201+Math.sin(ang)*460]],'#b84938'+(j%3?'30':'67'),j%3?4:9)}
+ // Use exactly the same angry ATM drawing as the fighting arena.
+ g.save();g.translate(650,350);g.scale(.95,.95);g.translate(-650,-ATM_ARENA.floor);
+ const b={x:650,hp:215,max:215,face:-1,guard:false,walk:a*13,flash:0,stun:0,enraged:a>.65,attack:null};
+ drawArcadeATM(g,{phase:'intro',time:a,b,p:{x:290}},a+3.4);
+ g.restore();
+ const person=people[i],prev=person.flip;person.flip=1;
+ drawPerson(g,person,290-Math.min(1,a*2)*28,350-Math.abs(Math.sin(a*8))*13,person.scale*1.18,1.57,false);person.flip=prev;
+ for(let j=0,k=0;j<5;j++){if(j===i)continue;const p=people[j];drawPerson(g,p,54+k++*53,351,.52*p.scale,0,false)}
+ g.restore();
+ round(g,259,13,440,64,7,'#9f3c2eee','#ffe2ad',3);
+ txt(g,a<.63?'…?!':'TAK DOST!  もう！',479,53,a<.63?32:34,'#fff1c3',950,'center');
+ if(a>.72){round(g,299,89,362,41,7,'#193d49f4','#f2ca86',2);txt(g,'Bankomat vyzývá na souboj!',480,116,20,'#fff1c3',900,'center')}
 }

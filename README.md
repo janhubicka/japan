@@ -164,7 +164,11 @@ mute/resume behavior with a mocked audio clock.
 
 ## Angry ATM: Bitva o jeny (arcade fighter)
 
-Each wrong ATM choice launches a proper real-time side-view duel. Eva is
+Correct ATM choices lead to the normal withdrawal of one ¥10,000 banknote.
+The cash is credited once after the friendly dispensing animation. A wrong
+choice first explains its Japanese meaning and plays the original comic gag,
+then the machine throws a tantrum and launches a real-time side-view duel.
+Skipping the comic still starts that duel, and resetting cancels it. Eva is
 faster, Tomáš deals more damage. **A/D** or arrow keys move, **W/Up** jumps,
 **S/Down** crouches, **J** punches, **K** kicks, **L/Space** holds guard,
 and **I** activates a charged Kiai special. **P/Esc** pauses and **Enter**
@@ -173,12 +177,13 @@ to strike; the same controls work with touch. Attack at close range, jump
 over coins, crouch under receipts, and block charges. The ATM can learn
 to guard repeated attacks, so vary punches and kicks; build energy by
 landing hits or blocking, then use a special attack. Below 45% HP the ATM
-becomes enraged and attacks faster. Win by exhausting its health before
+becomes enraged and attacks faster, visibly steaming, shouting and stomping. Win by exhausting its health before
 65 seconds expire. Defeat allows a retry; winning returns to the original
 ATM menu without awarding money. Suica and passport scenes are unchanged.
 Type `egg`, then choose **Bankomat · finální boss** to test the scene.
 
 Run `node tests/atm-boss.cjs` to validate spatial combat, defense, AI and
-the real ATM menu. The tests simulate tactical play and button-mashing
+the real ATM menu, all six original wrong-choice gags, transitions,
+and normal cash collection. The tests simulate tactical play and button-mashing
 over 30 deterministic seeds for each fighter and assert that variety and
 defense make a real difference.
