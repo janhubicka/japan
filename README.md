@@ -139,11 +139,14 @@ graph route is about 435 m). This is a connected, partial street graph, not
 a comprehensive map or a survey of storefronts. Buildings, shops, pedestrians,
 and conversations are fictional gameplay scenery. Walk with WASD, arrows,
 touch buttons or click a mapped street. The camera is zoomed 1.8× around the
-characters, with an overview on the minimap. Heavy rain, umbrellas, wet streets
+characters. At first there is no minimap: look for a printed neighborhood map
+near an information board on a side street, or ask a local resident where to
+find one. Pick it up with E; only then can M open the north-up map and clicking
+a street on it sets a route. Heavy rain, umbrellas, wet streets
 and splashing puddles create a nighttime storm. Hold Shift to sprint, use Space
 to dodge approaching cyclists and jump puddles, or pause so tired companions
 can catch up and stamina recovers. Press E near a shop, local resident,
-or doorway; M toggles the north-up map. Only Honza and Eva lead. Dense moving
+or doorway; M toggles the north-up map once collected. Only Honza and Eva lead. Dense moving
 crowds make Eva uncomfortable, requiring a pause or detour. The group must obtain a
 beer for Tomáš (mood), food, and a juice for Ema (energy), then discover the
 correct address; even when tired they can keep walking slowly. Ask residents

@@ -89,18 +89,18 @@ function nightPuddles(venues){
 }
 function initialNight(){
  const venues=nightVenues(nightG),p=nightN(nightG.start);
- return {phase:'intro',mover:nightMover(nightG.start),camera:{...p},leader:0,route:[],target:null,trail:[{...p}],visited:new Set([nightG.start]),discovered:new Set(),venues,buildings:nightBuildings(venues),crowds:nightCrowds(),puddles:nightPuddles(venues),bikes:[],nextBike:7.5,bikeSerial:0,actionFx:[],gap:0,groupWarning:0,weather:'heavy-rain',...nightActionState(),morale:36,energy:43,stress:0,received:{beer:false,food:false,drink:false},walked:0,party:[0,1,2,3,4].map(()=>({...p,face:1,walk:0})),lastWarning:0,clock:0,showMap:true,action:null,effect:null,hint:null,hintUntil:0,avoid:0,motion:0}
+ return {phase:'intro',mover:nightMover(nightG.start),camera:{...p},leader:0,route:[],target:null,trail:[{...p}],visited:new Set([nightG.start]),discovered:new Set(),venues,buildings:nightBuildings(venues),crowds:nightCrowds(),puddles:nightPuddles(venues),bikes:[],nextBike:7.5,bikeSerial:0,actionFx:[],gap:0,groupWarning:0,weather:'heavy-rain',...nightActionState(),morale:36,energy:43,stress:0,received:{beer:false,food:false,drink:false},walked:0,party:[0,1,2,3,4].map(()=>({...p,face:1,walk:0})),lastWarning:0,clock:0,hasMap:false,showMap:false,action:null,effect:null,hint:null,hintUntil:0,avoid:0,motion:0}
 }
 function beginIsoNight(){
  const j=S.journey;j.mode='night';j.level=2;j.controlKey='';j.night=initialNight();active=0;nightKeys.clear();update();journeyControls(true);
  canvas.setAttribute('aria-label','Isometrická noční procházka po ulicích Nishi-Sugamo');
  openModal('Nishi-Sugamo · 夜の東京','Konečně jsme vystoupili z metra. Lije jako z konve! Adresu ubytování sice máme, ale kde přesně je?',
- '<small>西巣鴨 1-36-10 · DESTINED BONDS HAVEN</small>Prozkoumej ulice. Šipky / WASD nebo klik na ulici. Shift = sprint, mezerník = úhyb před kolem či louží, E = rozhovor nebo nákup. Pozor na mokrou dlažbu a davy! Honza nebo Eva vedou, Ema a Tomáš musí stíhat. Najdi pivo, jídlo a pití.',
- [{label:'Vyrazit do noci',primary:true,action:()=>{closeModal();j.night.phase='play';speak('Tomáš','„Čtyři sta metrů? A ještě vodorovný déšť! Najděte mi izakaju.“',5700);journeyControls(true)}}],'',false)
+ '<small>西巣鴨 1-36-10 · DESTINED BONDS HAVEN</small>Prozkoumej ulice. Šipky / WASD nebo klik na ulici. Shift = sprint, mezerník = úhyb před kolem či louží, E = rozhovor nebo nákup. Pozor na mokrou dlažbu a davy! Honza nebo Eva vedou, Ema a Tomáš musí stíhat. Najdi papírovou mapu čtvrti, pivo, jídlo a pití.',
+ [{label:'Vyrazit do noci',primary:true,action:()=>{closeModal();j.night.phase='play';speak('Tomáš','„Čtyři sta metrů? Lije! Nejdřív najděte mapu. A pak izakaju!“',5700);journeyControls(true)}}],'',false)
 }
 function nightClosest(n){
  const p=nightPosition(n.mover);let nearest=null,dist=14;
- for(const v of n.venues){const d=nightDist(p,nightN(v.node));if(d<dist){dist=d;nearest=v}}
+ for(const v of n.venues){if(v.kind==='map'&&n.hasMap)continue;const d=nightDist(p,nightN(v.node));if(d<dist){dist=d;nearest=v}}
  return nearest
 }
 function nightHint(n,v,detail){
@@ -118,22 +118,42 @@ const nightConfusions=[
  '„Vy hledáte šest lidí nebo šest pokojů?“ (počítá cestující.)',
  '„Google Maps? Moment… to je fotka mého oběda.“'
 ];
+function nightMapHint(n,v){
+ const map=n.venues.find(q=>q.kind==='map');if(!map)return '„Zkuste informační tabule u stanice.“';
+ const route=nightRoute(nightG,v.node,map.node);
+ const distance=nightPaths(nightG,v.node).dist[map.node];
+ const toward=nightDirection(nightN(v.node),nightN(route[Math.min(route.length-1,2)]??map.node));
+ return '„Mapa? '+(distance<20?'Je hned vedle!':'Hledejte tabuli 案内図, '+toward+' asi '+Math.round(distance/10)*10+' metrů.')+'“'
+}
+function nightTakeMap(n,v){
+ if(n.hasMap||n.phase!=='play'||v?.kind!=='map'||nightDist(nightPosition(n.mover),nightN(v.node))>=14)return false;
+ n.hasMap=true;n.showMap=true;v.used++;n.discovered.add(v);n.hint=null;
+ n.effect={kind:'map',node:v.node,until:n.clock+3.8};
+ return true
+}
+function nightToggleMap(n){
+ if(!n.hasMap){toast('Nejdřív najdi papírovou mapu čtvrti.');return false}
+ n.showMap=!n.showMap;journeyControls(true);return true
+}
 function nightAskLocal(n,v){
  n.route=[];n.target=null;nightKeys.clear();v.used++;
  const answer=(mode)=>{
-  closeModal();let helpful=mode==='address'||(mode==='name'&&v.used%3===0);
-  let reply=helpful?nightHint(n,v,mode==='address'?1:0):nightConfusions[(v.node+v.used+(mode==='hotel'?2:0))%nightConfusions.length];
-  n.hint=helpful?nightHint(n,v,1):null;n.hintUntil=n.clock+22;n.effect={kind:helpful?'hint':'confused',node:v.node,until:n.clock+3.8};
+  closeModal();let helpful=mode==='map'||mode==='address'||(mode==='name'&&v.used%3===0);
+  let reply=mode==='map'?nightMapHint(n,v):helpful?nightHint(n,v,mode==='address'?1:0):nightConfusions[(v.node+v.used+(mode==='hotel'?2:0))%nightConfusions.length];
+  n.hint=mode==='map'?reply:helpful?nightHint(n,v,1):null;n.hintUntil=n.clock+22;n.effect={kind:helpful?'hint':'confused',node:v.node,until:n.clock+3.8};
   speak(v.name,reply,helpful?8500:6500);play(helpful?660:280,.16,'sine');journeyControls(true);
  };
  openModal('すみません！ · '+v.name,'Místní má evidentně dobrou vůli. Ale co to ti cizinci hledají?',
  '<small>HONZA / EVA · CESTA DO UBYTOVÁNÍ</small>「どこですか？」',
- [{label:'„Hotel? Hotel?“',action:()=>answer('hotel')},{label:'„Destined Bonds Haven?“',action:()=>answer('name')},{label:'Ukázat adresu 西巣鴨 1-36-10',primary:true,action:()=>answer('address')}])
+ [{label:'„Hotel? Hotel?“',action:()=>answer('hotel')},{label:'„Destined Bonds Haven?“',action:()=>answer('name')},{label:'Ukázat adresu 西巣鴨 1-36-10',primary:true,action:()=>answer('address')},...(!n.hasMap?[{label:'Kde najdeme mapu? · 地図は？',action:()=>answer('map')}]:[])])
 }
 function nightInteract(){
  const n=S.journey?.night;if(!n||n.phase!=='play'||!$('#modal').classList.contains('hidden'))return;
- const v=nightClosest(n);if(!v){toast('Přijď blíž k automatu, izakaje, obyvateli nebo vchodu.');return}
+ const v=nightClosest(n);if(!v){toast('Přijď blíž k mapě, automatu, izakaje, obyvateli nebo vchodu.');return}
  n.target=null;n.route=[];nightKeys.clear();
+ if(v.kind==='map'){
+  if(nightTakeMap(n,v)){speak('Honza','„Mapa čtvrti! A tady je naše adresa. Teď už víme, kudy dál.“',6000);jingle();journeyControls(true)}return
+ }
  if(v.kind==='npc'){nightAskLocal(n,v);return}
  if(v.kind==='home'){
   if(!nightReady(n)){
@@ -217,12 +237,12 @@ function isoNightKey(e){
  if(k==='shift'){e.preventDefault();nightKeys.add('shift');return}
  if(k===' '){e.preventDefault();if(!e.repeat)nightDodgeAction();return}
  if(k==='e'||k==='enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)nightInteract()}
- if(k==='m'&&!e.repeat){n.showMap=!n.showMap;journeyControls(true)}
+ if(k==='m'&&!e.repeat){e.preventDefault();nightToggleMap(n)}
 }
 function isoNightPointer(e){
  const n=S.journey?.night;if(!started||S.stage!==6||S.journey.mode!=='night'||n.phase!=='play'||!$('#modal').classList.contains('hidden'))return;
  let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
- if(n.showMap&&x>W-278&&y<286)return;
+ if(n.hasMap&&n.showMap&&x>W-278&&y<286){const target=nightMapTarget(n,x,y);if(target!==null){nightKeys.clear();nightGoTo(n,target)}return}
  const near=nightClosest(n);
  if(near){const [sx,sy]=nightScreen(n,nightN(near.node));if(Math.hypot(x-sx,y-(sy-35*NightZoom))<47*NightZoom){nightInteract();return}}
  const p=nightWorld(n,x,y);let best=-1,d=Infinity;
@@ -244,13 +264,13 @@ function buildIsoControls(left,right){
  run.onpointerdown=e=>{e.preventDefault();run.setPointerCapture(e.pointerId);nightKeys.add('shift')};run.onpointerup=run.onpointercancel=run.onlostpointercapture=()=>nightKeys.delete('shift');
  run.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();nightKeys.add('shift')}};run.onkeyup=e=>{if(e.key===' '||e.key==='Enter')nightKeys.delete('shift')};left.append(run);
  const dodge=document.createElement('button');dodge.id='night-dodge';dodge.textContent='Mezerník · Úhyb';dodge.onclick=nightDodgeAction;left.append(dodge);
- for(const [id,label,fn] of [['night-action','E · Přijdi blíž',nightInteract],['night-map-toggle','M · Mapa',()=>{const n=S.journey.night;n.showMap=!n.showMap;journeyControls(true)}],['night-wait','Počkat na ostatní',nightWait]]){
+ for(const [id,label,fn] of [['night-action','E · Přijdi blíž',nightInteract],['night-map-toggle','M · Mapa',()=>nightToggleMap(S.journey.night)],['night-wait','Počkat na ostatní',nightWait]]){
   const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=fn;right.append(b)
  }
 }
 function refreshIsoControls(n){
  const v=nightClosest(n),b=$('#night-action');if(!b)return;
- b.disabled=!v||n.phase!=='play';b.textContent=v?'E · '+({home:'Zkontrolovat adresu',npc:'Zeptat se na cestu',beer:'Vstoupit do izakaji',food:'Koupit jídlo',drink:'Koupit pití'})[v.kind]:'E · Přijdi blíž';$('#night-map-toggle').textContent='M · '+(n.showMap?'Skrýt mapu':'Ukázat mapu');
+ b.disabled=!v||n.phase!=='play';b.textContent=v?'E · '+({home:'Zkontrolovat adresu',npc:'Zeptat se na cestu',beer:'Vstoupit do izakaji',food:'Koupit jídlo',drink:'Koupit pití',map:'Vzít mapu'})[v.kind]:'E · Přijdi blíž';const map=$('#night-map-toggle');map.disabled=!n.hasMap||n.phase!=='play';map.textContent=n.hasMap?'M · '+(n.showMap?'Skrýt mapu':'Ukázat mapu'):'Mapa nenalezena';
  const dodge=$('#night-dodge'),run=$('#night-sprint'),wait=$('#night-wait');
  if(dodge){dodge.disabled=n.phase!=='play'||n.dodgeCooldown>0||n.stamina<NIGHT_ACTION.dodgeCost||n.wait>0;dodge.classList.toggle('night-alert',!!n.bikeWarning&&!dodge.disabled);dodge.textContent=n.bikeWarning?'Mezerník · UHNOUT!':'Mezerník · Úhyb'}
  if(run){run.disabled=n.phase!=='play';run.classList.toggle('night-running',n.sprinting)}
@@ -438,25 +458,51 @@ function nightVending(n,v){
  for(let row=0;row<3;row++)for(let col=0;col<4;col++)round(c,x-7+col*4,y-32+row*7,3,5,1,['#cf7774','#7fc7c4','#e9cf78','#eceada'][(col+row)%4],null);
  round(c,x-5,y-7,10,3,1,'#203744',null);c.restore()
 }
+function nightMapBoard(n,v){
+ const [x,y]=nightP(n,nightN(v.node));
+ if(x<-45||x>W+45||y<-40||y>H+75)return;
+ c.save();
+ ellipse(c,x,y,18,6,'#122938aa');line(c,[[x-16,y],[x-16,y-46]],'#66818b',3);line(c,[[x+16,y],[x+16,y-46]],'#66818b',3);
+ round(c,x-23,y-53,46,39,3,'#f3db9a','#2f4d57',2);
+ round(c,x-19,y-49,38,10,1,'#345e60',null);txt(c,'案内図',x,y-41,9,'#fff0c1',850,'center');
+ round(c,x-19,y-37,38,20,1,'#c4d2ac',null);
+ for(const points of [[[x-17,y-25],[x-8,y-32],[x+2,y-22],[x+15,y-30]],[[x-12,y-36],[x-7,y-18]],[[x+8,y-36],[x+3,y-17]]])line(c,points,'#658987',1.8);
+ ellipse(c,x+2,y-22,2.4,2.4,'#b95546');
+ if(!n.hasMap){round(c,x+9,y-31,14,19,2,'#fff1c7','#537f82',1);line(c,[[x+11,y-26],[x+18,y-23],[x+11,y-18]],'#58978c',1);const pulse=.5+.5*Math.sin(n.clock*5);c.globalAlpha=.5+.5*pulse;txt(c,'✧',x+23,y-57,16,'#ffe8a0',850,'center')}
+ c.restore()
+}
 function nightMarker(n,v){
+ if(v.kind==='map'&&n.hasMap)return;
  const p=nightN(v.node),[x,y]=nightP(n,p);
  if(x<25||x>W-25||y<60||y>H-25)return;
- const nearby=nightDist(p,nightPosition(n.mover))<=14,icon={beer:'🍺',drink:'🧃',food:'🍙',npc:'?',home:'宿'}[v.kind];
+ const nearby=nightDist(p,nightPosition(n.mover))<=14,icon={beer:'🍺',drink:'🧃',food:'🍙',npc:'?',home:'宿',map:'地図'}[v.kind];
  if(!n.discovered.has(v)&&!nearby)return;
  if(v.kind==='home'&&!nearby)return;
  const dy=v.kind==='npc'?-58:-64;
  c.save();if(!nearby)c.globalAlpha=.85;
  round(c,x-16,y+dy-13,32,28,8,nearby?'#ffdda0':'#1a394ced',nearby?'#fff2c4':'#9abebc',1.6);txt(c,icon,x,y+dy+8,19,nearby?'#233647':'#fff1c8',850,'center');
- if(nearby){const label={beer:'Izakaja',drink:'Automat na pití',food:'Automat na jídlo',home:'1-36-10',npc:'Zeptat se'}[v.kind];let w=Math.max(94,label.length*8.6+20);round(c,x-w/2,y+dy-43,w,25,5,'#142b3bed','#e5c27b',1.3);txt(c,label+' · E',x,y+dy-25,13,'#ffedcb',800,'center')}
+ if(nearby){const label={beer:'Izakaja',drink:'Automat na pití',food:'Automat na jídlo',home:'1-36-10',npc:'Zeptat se',map:'Vzít mapu'}[v.kind];let w=Math.max(94,label.length*8.6+20);round(c,x-w/2,y+dy-43,w,25,5,'#142b3bed','#e5c27b',1.3);txt(c,label+' · E',x,y+dy-25,13,'#ffedcb',800,'center')}
  c.restore()
 }
-function nightMiniMap(n){
+function nightMapLayout(){
  const x=W-265,y=19,w=246,h=254,margin=14;
- round(c,x,y,w,h,11,'#102637ef','#a3ac9d',2);
- txt(c,'西巣鴨  ·  Nishi-Sugamo',x+13,y+23,15,'#efddb1',850);
  const xs=nightG.nodes.map(p=>p.x),ys=nightG.nodes.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
  const scale=Math.min((w-2*margin)/(maxX-minX),(h-59)/(maxY-minY)),mx=x+w/2-(maxX+minX)*scale/2,my=y+39-minY*scale;
- const pos=p=>[mx+p.x*scale,my+p.y*scale];
+ const pos=p=>[mx+p.x*scale,my+p.y*scale];return {x,y,w,h,scale,pos,mx,my}
+}
+function nightMapTarget(n,sx,sy){
+ if(!n.hasMap||!n.showMap)return null;
+ const {x,y,w,h,scale,mx,my}=nightMapLayout();
+ if(sx<x+6||sx>x+w-6||sy<y+35||sy>y+h-18)return null;
+ const p={x:(sx-mx)/scale,y:(sy-my)/scale};let best=null,d=Infinity;
+ for(let i=0;i<nightG.nodes.length;i++){const len=nightDist(p,nightN(i));if(len<d){best=i;d=len}}
+ return d*scale<=13?best:null
+}
+function nightMiniMap(n){
+ if(!n.hasMap||!n.showMap)return;
+ const {x,y,w,h,pos}=nightMapLayout();
+ round(c,x,y,w,h,11,'#102637ef','#a3ac9d',2);
+ txt(c,'西巣鴨  ·  Nishi-Sugamo',x+13,y+23,15,'#efddb1',850);
  for(const e of nightG.edges){const seen=n.visited.has(e.a)&&n.visited.has(e.b);line(c,[pos(nightN(e.a)),pos(nightN(e.b))],seen?'#d9ba78':'#63838d',seen?2.8:1.55)}
  // The outlined diamond is the close-up camera footprint.
  const bounds=[[0,0],[W,0],[W,H],[0,H]].map(([u,v])=>pos(nightWorld(n,u,v)));
@@ -464,9 +510,10 @@ function nightMiniMap(n){
  if(n.route.length){c.save();c.setLineDash([3,5]);line(c,[pos(nightPosition(n.mover)),...n.route.map(i=>pos(nightN(i)))],'#f4cb84',1.6);c.restore()}
  for(const b of n.bikes)if(!b.resolved&&nightDist(nightPosition(b.m),nightPosition(n.mover))<65){const [x,y]=pos(nightPosition(b.m));ellipse(c,x,y,3,3,'#f28a71')}
  const [sx,sy]=pos(nightN(nightG.start));ellipse(c,sx,sy,4,4,'#84addb');txt(c,'I-16',sx-5,sy-7,10,'#b4d6ff',850,'right');
- for(const v of n.discovered){if(v.kind==='home'&&nightDist(nightPosition(n.mover),nightN(v.node))>20)continue;const [px,py]=pos(nightN(v.node)),clr={beer:'#f8ae69',food:'#e8c984',drink:'#84d9db',npc:'#c3b9df',home:'#93d1a6'}[v.kind];ellipse(c,px,py,3.8,3.8,clr,'#132f3f',1)}
+ for(const v of n.discovered){if(v.kind==='home'||v.kind==='map')continue;const [px,py]=pos(nightN(v.node)),clr={beer:'#f8ae69',food:'#e8c984',drink:'#84d9db',npc:'#c3b9df',home:'#93d1a6'}[v.kind];ellipse(c,px,py,3.8,3.8,clr,'#132f3f',1)}
+ const [hx,hy]=pos(nightN(nightG.home));ellipse(c,hx,hy,5,5,'#98dfaf','#e3f5b2',1.5);txt(c,'1-36-10',hx+7,hy-8,10,'#b5efc2',850);
  const [px,py]=pos(nightPosition(n.mover));ellipse(c,px,py,6,6,'#ffdf84','#fff2c1',1.7);
- txt(c,'N ↑',x+w-12,y+46,12,'#b1cbc9',800,'right');txt(c,'Prošlé ulice',x+14,y+h-10,11,'#e9c67f',700);txt(c,'M · Skrýt',x+w-14,y+h-10,11,'#adbdc0',650,'right')
+ txt(c,'N ↑',x+w-12,y+46,12,'#b1cbc9',800,'right');txt(c,'Klikni na ulici',x+14,y+h-10,11,'#e9c67f',700);txt(c,'M · Skrýt',x+w-14,y+h-10,11,'#adbdc0',650,'right')
 }
 function nightHud(n){
  round(c,19,19,580,80,10,'#112838ed','#b0aa83',2);
@@ -475,7 +522,7 @@ function nightHud(n){
  txt(c,'Ušli jste '+Math.round(n.walked)+' m · Úhyby '+n.nearMisses+' · Louže '+n.splashes,35,91,12,'#a9c5c6',650);
  const values=[['Tomáš · nálada',n.morale,'#d7a663'],['Ema · energie',n.energy,'#9cc78c'],['Eva · stres',n.stress,'#d58476'],['Sprint · síla',n.stamina,'#83cbdf']];
  let i=0;for(const [label,val,col] of values){const x=20+i*145;round(c,x,107,140,42,6,'#112839e8','#5f7c7d',1);txt(c,label,x+7,123,12,'#f4e3bf',750);txt(c,Math.round(val)+'%',x+133,123,12,'#f4e3bf',750,'right');round(c,x+8,132,124,8,4,'#314957',null);if(val>0)round(c,x+8,132,124*val/100,8,4,col,null);i++}
- const status=['beer','food','drink'].map((k,i)=>({text:['🍺 Pivo','🍙 Jídlo','🧃 Pití'][i],done:n.received[k]}));
+ const status=['beer','food','drink','map'].map((k,i)=>({text:['🍺 Pivo','🍙 Jídlo','🧃 Pití','Mapa'][i],done:k==='map'?n.hasMap:n.received[k]}));
  let x=20;for(const s of status){round(c,x,157,122,30,7,s.done?'#315f50ed':'#152b3de8',s.done?'#7ecd9f':'#708b8c',1.4);txt(c,(s.done?'✓ ':'')+s.text,x+61,178,14,s.done?'#c9efbc':'#f6dda4',800,'center');x+=128}
  const warn=n.bikeWarning,slip=n.stumble>0;
  if(warn||slip||n.gap>23||n.wait>0){
@@ -484,8 +531,8 @@ function nightHud(n){
   round(c,610,19,391,65,8,warn?'#7b3735ef':'#18394def',warn?'#ffd08a':'#93b7c8',2.2);
   txt(c,title,805,44,21,'#fff0c8',900,'center');txt(c,detail,805,66,14,'#f4e0bb',750,'center');
  }
- if(n.hint&&n.clock<n.hintUntil){round(c,20,197,545,47,7,'#102c3bee','#b6cba2',1.2);txt(c,'Místní: '+n.hint.replace(/^„|“$/g,'').slice(0,68),32,217,14,'#e6eac9',750);txt(c,'Kompas na mapce ukazuje sever.',32,235,12,'#abc3c4',650)}
- if(n.showMap)nightMiniMap(n);
+ if(n.hint&&n.clock<n.hintUntil){round(c,20,197,545,47,7,'#102c3bee','#b6cba2',1.2);txt(c,'Místní: '+n.hint.replace(/^„|“$/g,'').slice(0,68),32,217,14,'#e6eac9',750);txt(c,n.hasMap?'Kompas na mapce ukazuje sever.':'Zkuste se zeptat na mapu čtvrti.',32,235,12,'#abc3c4',650)}
+ if(n.hasMap&&n.showMap)nightMiniMap(n);
  // A world compass for isometric movement, distinct from the north-up map.
  round(c,W-106,H-111,86,86,43,'#102637bb','#8c9f9e',1.4);
  const cx=W-63,cy=H-68;
@@ -564,6 +611,7 @@ function drawIsoNight(n){
  for(const b of n.buildings){const [x,y]=nightP(n,b);if(x>-170&&x<W+170&&y>-100&&y<H+175)objects.push({depth:nightDepth(b)+b.depth*.45,fn:()=>nightBuilding(n,b)})}
  for(const v of n.venues){
   const p=nightN(v.node);
+  if(v.kind==='map')objects.push({depth:nightDepth(p),fn:()=>nightMapBoard(n,v)});
   if(v.kind==='npc')objects.push({depth:nightDepth(p),fn:()=>nightLocal(n,p,v.node,0,1,true)});
   if(v.kind==='drink'||v.kind==='food')objects.push({depth:nightDepth(p),fn:()=>nightVending(n,v)});
  }
@@ -591,7 +639,7 @@ function drawIsoNight(n){
  objects.sort((a,b)=>a.depth-b.depth);for(const o of objects)o.fn();
  if(n.target!==null){const [x,y]=nightP(n,nightN(n.target));ellipse(c,x,y,12+Math.sin(t*5)*2,6,'#ffcb7433','#ffd38b',1.8);line(c,[[x,y-6],[x,y-20]],'#ffda89',2);poly(c,[[x,y-20],[x+11,y-17],[x,y-13]],'#ffdd94',null)}
  for(const v of n.venues)nightMarker(n,v);
- if(n.effect&&n.clock<n.effect.until){const p=nightN(n.effect.node),[x,y]=nightP(n,p),s=(n.effect.until-n.clock),z=Math.min(1,s/3.5),icon={beer:'🍺',food:'🍙',drink:'🧃',hint:'💡',confused:'?!'}[n.effect.kind]||'★';c.save();c.globalAlpha=Math.min(1,s);txt(c,icon,x,y-85-(1-z)*25,34,'#f9d99a',900,'center');for(let i=0;i<6;i++)txt(c,'✧',x+Math.cos(i*Math.PI/3+t*2)*36,y-77+Math.sin(i*Math.PI/3+t*2)*20,16,'#ffe1a4',850,'center');c.restore()}
+ if(n.effect&&n.clock<n.effect.until){const p=nightN(n.effect.node),[x,y]=nightP(n,p),s=(n.effect.until-n.clock),z=Math.min(1,s/3.5),icon={beer:'🍺',food:'🍙',drink:'🧃',map:'🗺',hint:'💡',confused:'?!'}[n.effect.kind]||'★';c.save();c.globalAlpha=Math.min(1,s);txt(c,icon,x,y-85-(1-z)*25,34,'#f9d99a',900,'center');for(let i=0;i<6;i++)txt(c,'✧',x+Math.cos(i*Math.PI/3+t*2)*36,y-77+Math.sin(i*Math.PI/3+t*2)*20,16,'#ffe1a4',850,'center');c.restore()}
  for(const e of n.actionFx)nightWaterFx(n,e);
  c.restore();
  nightRain(n);

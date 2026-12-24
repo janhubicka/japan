@@ -25,13 +25,13 @@ function journeyTask(){
  const j=S.journey;if(!j)return ['Cesta do Tokia','Skyliner, Yamanote a Mita.'];
  if(j.mode==='rail'){const cfg=RAIL_LEVELS[j.level];return [cfg.title+' → '+TOKYO_NODES[cfg.route.at(-1)][0],'Přestav výhybky a zadrž vlak před obsazeným úsekem. V cíli nastav STOP.']}
  if(j.mode==='transfer'){const d=TRANSFERS[j.level];return ['Přestup · '+d.title,'Sleduj barvu '+d.line+' a správný směr. Všechny dostaň na další nástupiště.']}
- return ['Noční Tokio · Nishi-Sugamo','Honza nebo Eva vedou. Najděte adresu, pivo, jídlo a pití.']
+ return ['Noční Tokio · Nishi-Sugamo','Honza nebo Eva vedou. Najděte mapu čtvrti, adresu, pivo, jídlo a pití.']
 }
 function journeyInventory(){
  const j=S.journey;if(!j)return ['🚆 0/3'];
  if(j.mode==='rail')return ['🚆 '+(j.level+1)+'/3','👥 '+j.rail?.trains?.filter(v=>v.player&&v.done).length+'/'+RAIL_LEVELS[j.level].passengers,'⚑ '+j.trafficFaults+' zádržek'];
  if(j.mode==='transfer')return ['🚆 '+(j.level+1)+'/3','🚶 '+(j.transfer?.step||0)+'/3'];
- const n=j.night;return n?['📍 '+Math.round(n.walked)+' m','🍺 '+(n.received.beer?'✓':'–'),'🍙 '+(n.received.food?'✓':'–'),'🧃 '+(n.received.drink?'✓':'–')]:['🚶 Nishi-Sugamo']
+ const n=j.night;return n?['📍 '+Math.round(n.walked)+' m','🗺 '+(n.hasMap?'✓':'–'),'🍺 '+(n.received.beer?'✓':'–'),'🍙 '+(n.received.food?'✓':'–'),'🧃 '+(n.received.drink?'✓':'–')]:['🚶 Nishi-Sugamo']
 }
 function beginRail(level){
  const j=S.journey;j.mode='rail';j.level=level;j.faultShown=false;j.railEnding=false;j.rail=newRail(level);j.controlKey='';j.lastControls=0;

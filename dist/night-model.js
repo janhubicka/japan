@@ -58,6 +58,13 @@ function nightVenues(g){
  pick('npc','Paní se psem',210);
  pick('npc','Student s telefonem',320);
  pick('npc','Cyklista',405);
+ // The printed neighborhood map is a collectible on an early side street,
+ // not automatic equipment. Keep it away from other interaction points.
+ const main=new Set(nightRoute(g,g.start,g.home));
+ const maps=g.nodes.map((p,i)=>({i,score:Math.abs(d[i]-92)+(main.has(i)?24:0)}))
+  .filter(({i})=>d[i]>45&&d[i]<180&&i!==g.home&&items.every(v=>nightDist(g.nodes[v.node],g.nodes[i])>19));
+ maps.sort((a,b)=>a.score-b.score);
+ if(maps.length)items.push({kind:'map',name:'案内図 · Mapa čtvrti',node:maps[0].i,used:0});
  items.push({kind:'home',name:'西巣鴨 1-36-10',node:g.home,used:0});
  return items
 }
