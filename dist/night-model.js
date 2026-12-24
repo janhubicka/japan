@@ -62,5 +62,35 @@ function nightVenues(g){
  return items
 }
 function nightDirection(a,b){const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>Math.abs(dy)*1.5)return dx>0?'na východ':'na západ';if(Math.abs(dy)>Math.abs(dx)*1.5)return dy>0?'na jih':'na sever';return (dy>0?'na jiho':'na severo')+(dx>0?'východ':'západ')}
+// Small, deterministic action state. All setbacks are temporary, so the
+// family can always reach the accommodation even when tired or soaked.
+const NIGHT_ACTION={dodgeCost:24,dodgeTime:.72,dodgeCooldown:.84,sprintDrain:22,recharge:15};
+function nightActionState(){return {stamina:100,winded:false,dodge:0,dodgeCooldown:0,stumble:0,wait:0,sprinting:false,dodges:0,nearMisses:0,bumps:0,splashes:0,puddleId:null}}
+function nightTryDodge(n){
+ if(n.dodgeCooldown>0||n.stamina<NIGHT_ACTION.dodgeCost||n.wait>0)return false;
+ n.stamina-=NIGHT_ACTION.dodgeCost;n.dodge=NIGHT_ACTION.dodgeTime;n.dodgeCooldown=NIGHT_ACTION.dodgeCooldown;n.stumble=0;n.avoid=0;
+ n.stress=nightClamp(n.stress-12,0,100);n.dodges++;return true
+}
+function nightActionTick(n,dt,sprint,canMove){
+ for(const k of ['dodge','dodgeCooldown','stumble','wait'])n[k]=Math.max(0,n[k]-dt);
+ if(n.stamina<=2)n.winded=true;else if(n.stamina>=18)n.winded=false;
+ n.sprinting=!!(sprint&&canMove&&!n.winded&&n.stamina>2&&n.wait<=0&&n.stumble<=0&&n.dodge<=0);
+ const change=n.sprinting?-NIGHT_ACTION.sprintDrain:n.dodge>0?0:NIGHT_ACTION.recharge*(n.wait>0?1.8:1);
+ n.stamina=nightClamp(n.stamina+dt*change,0,100);
+ return n.sprinting
+}
+function nightBikeContact(n){
+ if(n.dodge>0){n.nearMisses++;n.stress=nightClamp(n.stress-9,0,100);return 'dodge'}
+ n.bumps++;n.stumble=Math.max(n.stumble,1.05);n.stress=nightClamp(n.stress+22,0,100);n.morale=nightClamp(n.morale-6,0,100);n.energy=nightClamp(n.energy-5,0,100);return 'bump'
+}
+function nightPuddleContact(n,puddle){
+ if(!puddle){n.puddleId=null;return null}
+ if(n.puddleId===puddle.id)return null;
+ n.puddleId=puddle.id;
+ if(n.dodge>0)return 'jump';
+ n.splashes++;
+ if(n.sprinting){n.stumble=Math.max(n.stumble,.7);n.stamina=nightClamp(n.stamina-12,0,100);n.stress=nightClamp(n.stress+7,0,100);return 'slip'}
+ return 'splash'
+}
 function nightReady(n){return n.received.beer&&n.received.food&&n.received.drink}
-if(typeof module!=='undefined')module.exports={makeNightGraph,nightPaths,nightRoute,nightVenues,nightDirection,nightDist,nightSegment,nightReady};
+if(typeof module!=='undefined')module.exports={makeNightGraph,nightPaths,nightRoute,nightVenues,nightDirection,nightDist,nightSegment,nightActionState,nightTryDodge,nightActionTick,nightBikeContact,nightPuddleContact,nightReady};

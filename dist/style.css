@@ -206,3 +206,9 @@ body.cover{background:#102b3c}
 .boss-roster button kbd{font-size:11px;border:1px solid currentColor;border-radius:3px;padding:0 4px;color:#edcf98}
 @media(max-width:680px){.boss-roster{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:3px 6px}.boss-roster button{min-height:46px;font-size:13px}.boss-roster button small{font-size:10px}.boss-roster button kbd{font-size:10px}}
 .boss-panel.roster-active canvas{cursor:pointer;touch-action:manipulation}
+
+/* Night action controls work with keyboard, mouse and touch. */
+#journeyControls #night-sprint,#journeyControls #night-dodge{flex:1 1 124px;font-size:14px;touch-action:none}
+#journeyControls #night-sprint.night-running{background:#356e67;border-color:#94e1c4;color:#fff4ce}
+#journeyControls #night-dodge:not(:disabled){background:#24556d;border-color:#99c9d4}
+#journeyControls #night-dodge.night-alert{background:#9e493e;border-color:#ffcf80;color:#fff4c4;animation:signal-pulse .48s infinite alternate}

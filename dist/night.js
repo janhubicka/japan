@@ -3,9 +3,10 @@
 // shopfronts and people are original fictional game scenery.
 const nightG=makeNightGraph();
 const nightKeys=new Set(),nightKeyMap={arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]};
-const NightScale=2.7;
+const NightScale=2.7,NightZoom=1.8;
 const nightP=(n,p)=>[W*.5+(p.x-n.camera.x-p.y+n.camera.y)*NightScale,H*.53+(p.x-n.camera.x+p.y-n.camera.y)*NightScale*.51];
-const nightWorld=(n,x,y)=>({x:n.camera.x+((x-W*.5)/NightScale+(y-H*.53)/(NightScale*.51))/2,y:n.camera.y+(-(x-W*.5)/NightScale+(y-H*.53)/(NightScale*.51))/2});
+const nightScreen=(n,p)=>{const [x,y]=nightP(n,p);return [W*.5+(x-W*.5)*NightZoom,H*.53+(y-H*.53)*NightZoom]};
+const nightWorld=(n,x,y)=>({x:n.camera.x+((x-W*.5)/NightZoom/NightScale+(y-H*.53)/NightZoom/(NightScale*.51))/2,y:n.camera.y+(-(x-W*.5)/NightZoom/NightScale+(y-H*.53)/NightZoom/(NightScale*.51))/2});
 const nightN=i=>nightG.nodes[i];
 const nightRnd=i=>{const f=Math.sin(i*127.1+311.7)*43758.5453;return f-Math.floor(f)};
 const nightMix=(a,b,u)=>({x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u});
@@ -36,7 +37,7 @@ function nightGoTo(n,target){
 }
 function nightCrowds(){
  const groups=[];
- for(let i=0;i<8;i++){
+ for(let i=0;i<16;i++){
   let at=(19+i*29)%nightG.nodes.length;if(nightDist(nightN(at),nightN(nightG.start))<26)at=(at+42)%nightG.nodes.length;
   const m=nightMover(at);groups.push({m,count:5+(i%4),id:i,previous:-1,pause:i*.6,trail:[],offset:i*.73});
  }
@@ -78,16 +79,24 @@ function nightBuildings(venues){
  buildings.push(station);
  return buildings
 }
+function nightPuddles(venues){
+ const items=[];for(let i=0;i<nightG.edges.length;i++){
+  const e=nightG.edges[i];if(e.d<7||nightRnd(i+496)<.68)continue;
+  const p=nightMix(nightN(e.a),nightN(e.b),.45+nightRnd(i+731)*.18);
+  if(nightDist(p,nightN(nightG.start))<14||venues.some(v=>nightDist(p,nightN(v.node))<5)||items.some(v=>nightDist(p,v)<10))continue;
+  items.push({...p,id:i,radius:2.4+nightRnd(i+238)*1.6});
+ }return items
+}
 function initialNight(){
  const venues=nightVenues(nightG),p=nightN(nightG.start);
- return {phase:'intro',mover:nightMover(nightG.start),camera:{...p},leader:0,route:[],target:null,trail:[{...p}],visited:new Set([nightG.start]),discovered:new Set(),venues,buildings:nightBuildings(venues),crowds:nightCrowds(),morale:36,energy:43,stress:0,received:{beer:false,food:false,drink:false},walked:0,party:[0,1,2,3,4].map(()=>({...p,face:1,walk:0})),lastWarning:0,clock:0,showMap:true,action:null,effect:null,hint:null,hintUntil:0,avoid:0,motion:0}
+ return {phase:'intro',mover:nightMover(nightG.start),camera:{...p},leader:0,route:[],target:null,trail:[{...p}],visited:new Set([nightG.start]),discovered:new Set(),venues,buildings:nightBuildings(venues),crowds:nightCrowds(),puddles:nightPuddles(venues),bikes:[],nextBike:7.5,bikeSerial:0,actionFx:[],gap:0,groupWarning:0,weather:'heavy-rain',...nightActionState(),morale:36,energy:43,stress:0,received:{beer:false,food:false,drink:false},walked:0,party:[0,1,2,3,4].map(()=>({...p,face:1,walk:0})),lastWarning:0,clock:0,showMap:true,action:null,effect:null,hint:null,hintUntil:0,avoid:0,motion:0}
 }
 function beginIsoNight(){
  const j=S.journey;j.mode='night';j.level=2;j.controlKey='';j.night=initialNight();active=0;nightKeys.clear();update();journeyControls(true);
  canvas.setAttribute('aria-label','Isometrická noční procházka po ulicích Nishi-Sugamo');
- openModal('Nishi-Sugamo · 夜の東京','Konečně jsme vystoupili z metra. Je noc a adresu ubytování sice máme, ale kde přesně je?',
- '<small>西巣鴨 1-36-10 · DESTINED BONDS HAVEN</small>Prozkoumej ulice. Šipky / WASD nebo kliknutí na cestu; E pro rozhovor či nákup. Honza nebo Eva vedou. Najdi pivo pro Tomáše, něco k jídlu a pití pro Emu. Davům se lze vyhnout nebo počkat, až projdou.',
- [{label:'Vyrazit do noci',primary:true,action:()=>{closeModal();j.night.phase='play';speak('Tomáš','„Čtyři sta metrů? To říkali už na letišti! Najděte mi izakaju.“',5700);journeyControls(true)}}],'',false)
+ openModal('Nishi-Sugamo · 夜の東京','Konečně jsme vystoupili z metra. Lije jako z konve! Adresu ubytování sice máme, ale kde přesně je?',
+ '<small>西巣鴨 1-36-10 · DESTINED BONDS HAVEN</small>Prozkoumej ulice. Šipky / WASD nebo klik na ulici. Shift = sprint, mezerník = úhyb před kolem či louží, E = rozhovor nebo nákup. Pozor na mokrou dlažbu a davy! Honza nebo Eva vedou, Ema a Tomáš musí stíhat. Najdi pivo, jídlo a pití.',
+ [{label:'Vyrazit do noci',primary:true,action:()=>{closeModal();j.night.phase='play';speak('Tomáš','„Čtyři sta metrů? A ještě vodorovný déšť! Najděte mi izakaju.“',5700);journeyControls(true)}}],'',false)
 }
 function nightClosest(n){
  const p=nightPosition(n.mover);let nearest=null,dist=14;
@@ -149,11 +158,65 @@ function nightInteract(){
   jingle();journeyControls(true);
  }})));
 }
+function nightFx(n,p,kind,text,seconds=1.3){n.actionFx.push({x:p.x,y:p.y,kind,text,at:n.clock,until:n.clock+seconds});if(n.actionFx.length>25)n.actionFx.shift()}
+function nightDodgeAction(){
+ const n=S.journey?.night;if(!n||n.phase!=='play'||!$('#modal').classList.contains('hidden')||$('#scenes').open||![0,1].includes(active))return false;
+ if(!nightTryDodge(n))return false;
+ nightFx(n,nightPosition(n.mover),'dodge','ÚHYB!',.8);return true
+}
+function nightWait(){
+ const n=S.journey?.night;if(!n||n.phase!=='play'||n.wait>0)return;
+ n.route=[];n.target=null;nightKeys.clear();n.wait=1.5;n.avoid=0;
+ n.stress=Math.max(0,n.stress-10);speak('Eva','„Všichni za mnou! Sejdeme se pod deštníkem.“',3000);
+ nightFx(n,nightPosition(n.mover),'wait','POČKÁME!',1.5)
+}
+// A bell rings in the rain ahead: select a reachable street 35–55 m away,
+// then advance the bicycle along real connected street links. No teleportation
+// on screen, and a single encounter cannot cause repeated penalties.
+function nightSpawnBike(n,dir){
+ const anchor=n.mover.to??n.mover.at,dist=nightPaths(nightG,anchor).dist,here=nightPosition(n.mover);
+ const next=n.route[0]??n.mover.to,heading=dir||(next!==null&&next!==undefined?(()=>{const q=nightN(next),dx=q.x-here.x,dy=q.y-here.y,len=Math.hypot(dx-dy,(dx+dy)*.51);return len?[(dx-dy)/len,(dx+dy)*.51/len]:null})():null);
+ const candidates=nightG.nodes.map((p,i)=>({i,score:Math.abs(dist[i]-47)+(heading?(1-nightAlign(here,p,heading))*17:0)+nightRnd(n.bikeSerial*29+i)*5})).filter(v=>dist[v.i]>=37&&dist[v.i]<60&&nightDist(nightN(v.i),here)>29);
+ candidates.sort((a,b)=>a.score-b.score);
+ if(!candidates.length)return false;
+ const id=n.bikeSerial++,at=candidates[0].i,route=nightRoute(nightG,at,anchor);
+ if(!route.length)return false;
+ n.bikes.push({id,m:nightMover(at),route,speed:14.5+id%3*1.6,life:12,previous:-1,resolved:false,kind:id%3===2?'delivery':'bike'});
+ return true
+}
+function nightBikeTick(n,dt,p0,p,dir,moved){
+ if(moved>0&&n.clock>=n.nextBike&&n.bikes.length<2){
+  if(nightSpawnBike(n,dir))n.nextBike=n.clock+8.5+nightRnd(n.bikeSerial+187)*3;else n.nextBike=n.clock+2;
+ }
+ n.bikeWarning=null;
+ for(const b of n.bikes){
+  b.life-=dt;const start=nightPosition(b.m);
+  nightWalk(b.m,dt*b.speed,at=>{
+   const prev=b.previous;b.previous=at;
+   return b.route.shift()??nightN(at).links.filter(l=>l.to!==prev)[0]?.to??nightN(at).links[0]?.to;
+  });
+  const here=nightPosition(b.m),d=nightDist(here,p),prevDist=nightDist(start,p0);
+  // Compare the player and bicycle's relative positions across the complete
+  // simulation step, including when both travel towards one another.
+  const rel0={x:start.x-p0.x,y:start.y-p0.y},rel1={x:here.x-p.x,y:here.y-p.y},zero={x:0,y:0};
+  const closest=nightDist(zero,nightSegment(zero,rel0,rel1));
+  if(!b.resolved&&d<27&&(!n.bikeWarning||d<n.bikeWarning.distance)){n.bikeWarning={bike:b,distance:d}}
+  if(!b.resolved&&closest<4.4){
+   b.resolved=true;const result=nightBikeContact(n);
+   n.bikeWarning=null;
+   if(result==='dodge'){nightFx(n,p,'dodge','TĚSNĚ!',1.35);speak('Hugo','„To bylo jako v akční hře!“',2500)}
+   else {nightFx(n,p,'bump','ŠPLÓÓUCH!',1.5);speak(b.kind==='delivery'?'Tomáš':'Eva',b.kind==='delivery'?'„Ten rozvoz má zpoždění. A teď máme mokré i ponožky!“':'„Sumimasen! My tady nejsme závodní dráha!“',3500)}
+  }else if(!b.resolved&&prevDist<9&&d>prevDist+1){b.resolved=true}
+ }
+ n.bikes=n.bikes.filter(b=>b.life>0&&(!b.resolved||nightDist(nightPosition(b.m),p)<80));
+}
 function isoNightKey(e){
  const k=e.key.toLowerCase(),n=S.journey.night;if(n.phase!=='play')return;
  if(k>='1'&&k<='5'){e.preventDefault();choose(+k-1);journeyControls(true);return}
  if(nightKeyMap[k]){e.preventDefault();nightKeys.add(k);n.route=[];n.target=null;return}
- if(k==='e'||k===' '||k==='enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)nightInteract()}
+ if(k==='shift'){e.preventDefault();nightKeys.add('shift');return}
+ if(k===' '){e.preventDefault();if(!e.repeat)nightDodgeAction();return}
+ if(k==='e'||k==='enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)nightInteract()}
  if(k==='m'&&!e.repeat){n.showMap=!n.showMap;journeyControls(true)}
 }
 function isoNightPointer(e){
@@ -161,10 +224,10 @@ function isoNightPointer(e){
  let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;
  if(n.showMap&&x>W-278&&y<286)return;
  const near=nightClosest(n);
- if(near){const [sx,sy]=nightP(n,nightN(near.node));if(Math.hypot(x-sx,y-(sy-27))<40){nightInteract();return}}
+ if(near){const [sx,sy]=nightScreen(n,nightN(near.node));if(Math.hypot(x-sx,y-(sy-35*NightZoom))<47*NightZoom){nightInteract();return}}
  const p=nightWorld(n,x,y);let best=-1,d=Infinity;
  for(let i=0;i<nightG.nodes.length;i++){const q=nightN(i),len=nightDist(p,q);if(len<d){best=i;d=len}}
- if(d>22){toast('Klikni na ulici, ne na střechu.');return}
+ if(d>15){toast('Klikni na ulici, ne na střechu.');return}
  nightKeys.clear();nightGoTo(n,best);
 }
 function setupIsoNight(){
@@ -177,39 +240,53 @@ function buildIsoControls(left,right){
  for(const [k,label] of [['arrowleft','←'],['arrowup','↑'],['arrowdown','↓'],['arrowright','→']]){
   const b=document.createElement('button');b.textContent=label;b.className='night-move';b.setAttribute('aria-label',{'arrowleft':'Jít vlevo','arrowup':'Jít nahoru','arrowdown':'Jít dolů','arrowright':'Jít vpravo'}[k]);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);nightKeys.add(k);const n=S.journey.night;n.route=[];n.target=null};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>nightKeys.delete(k);b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();nightKeys.add(k)}};b.onkeyup=e=>{if(e.key===' '||e.key==='Enter')nightKeys.delete(k)};left.append(b);
  }
- for(const [id,label,fn] of [['night-action','E · Přijdi blíž',nightInteract],['night-map-toggle','M · Mapa',()=>{const n=S.journey.night;n.showMap=!n.showMap;journeyControls(true)}],['night-wait','Počkat na ostatní',()=>{const n=S.journey.night;n.route=[];n.target=null;nightKeys.clear();n.stress=Math.max(0,n.stress-12);speak('Eva','„Chviličku… ať se dav rozejde!“',3500)}]]){
+ const run=document.createElement('button');run.id='night-sprint';run.textContent='Shift · Sprint';
+ run.onpointerdown=e=>{e.preventDefault();run.setPointerCapture(e.pointerId);nightKeys.add('shift')};run.onpointerup=run.onpointercancel=run.onlostpointercapture=()=>nightKeys.delete('shift');
+ run.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();nightKeys.add('shift')}};run.onkeyup=e=>{if(e.key===' '||e.key==='Enter')nightKeys.delete('shift')};left.append(run);
+ const dodge=document.createElement('button');dodge.id='night-dodge';dodge.textContent='Mezerník · Úhyb';dodge.onclick=nightDodgeAction;left.append(dodge);
+ for(const [id,label,fn] of [['night-action','E · Přijdi blíž',nightInteract],['night-map-toggle','M · Mapa',()=>{const n=S.journey.night;n.showMap=!n.showMap;journeyControls(true)}],['night-wait','Počkat na ostatní',nightWait]]){
   const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=fn;right.append(b)
  }
 }
 function refreshIsoControls(n){
  const v=nightClosest(n),b=$('#night-action');if(!b)return;
  b.disabled=!v||n.phase!=='play';b.textContent=v?'E · '+({home:'Zkontrolovat adresu',npc:'Zeptat se na cestu',beer:'Vstoupit do izakaji',food:'Koupit jídlo',drink:'Koupit pití'})[v.kind]:'E · Přijdi blíž';$('#night-map-toggle').textContent='M · '+(n.showMap?'Skrýt mapu':'Ukázat mapu');
+ const dodge=$('#night-dodge'),run=$('#night-sprint'),wait=$('#night-wait');
+ if(dodge){dodge.disabled=n.phase!=='play'||n.dodgeCooldown>0||n.stamina<NIGHT_ACTION.dodgeCost||n.wait>0;dodge.classList.toggle('night-alert',!!n.bikeWarning&&!dodge.disabled);dodge.textContent=n.bikeWarning?'Mezerník · UHNOUT!':'Mezerník · Úhyb'}
+ if(run){run.disabled=n.phase!=='play';run.classList.toggle('night-running',n.sprinting)}
+ if(wait){wait.disabled=n.phase!=='play'||n.wait>0;wait.textContent=n.gap>23?'POČKAT · Výprava zaostává':'Počkat na ostatní'}
 }
 function tickIsoNight(n,dt){
  if(n.phase!=='play'||$('#scenes').open||!$('#modal').classList.contains('hidden')){nightKeys.clear();return}
- dt=Math.min(.09,dt);n.clock+=dt;
+ dt=Math.min(.09,dt);n.clock+=dt;n.actionFx=n.actionFx.filter(e=>e.until>n.clock);
  const p0=nightPosition(n.mover);
  for(const group of n.crowds){
   if(group.pause>0){group.pause-=dt;continue}
   const p=nightPosition(group.m);group.trail.unshift({...p});if(group.trail.length>170)group.trail.pop();
-  nightWalk(group.m,dt*(3.3+group.id%3*.65),at=>{
+  nightWalk(group.m,dt*(5.2+group.id%3*.85),at=>{
    const choices=nightN(at).links.filter(l=>l.to!==group.previous);const pool=choices.length?choices:nightN(at).links;
    group.previous=at;return pool[Math.floor(nightRnd(group.id*189+Math.floor(n.clock*.6)+at)*pool.length)]?.to
   });
  }
  // Eva dislikes packed crowds, independent of who leads. Step back, wait or detour.
- const eva=n.party[1],crowd=n.crowds.find(z=>nightDist(nightPosition(z.m),eva)<11);
- n.stress=nightClamp(n.stress+dt*(crowd?26:-18),0,100);
+ const eva=n.party[1],crowd=n.crowds.find(z=>nightDist(nightPosition(z.m),eva)<10);
+ n.stress=nightClamp(n.stress+dt*(crowd&&n.dodge<=0?29:-19),0,100);
  let dir=nightInput(),allowed=active===0||active===1;
  if(allowed&&n.leader!==active){n.leader=active;n.party[active]={...p0,face:n.mover.face,walk:n.mover.walk}}
  if(!allowed&&(dir||n.route.length||n.target!==null)&&n.clock-n.lastWarning>3){speak(people[active].name,'„A kam? Honza nebo Eva musí vést!“',3200);n.lastWarning=n.clock}
- if(crowd&&n.stress>65&&n.avoid<=0&&allowed){
+ n.gap=Math.max(...n.party.map(x=>nightDist(x,p0)));
+ const hasMove=allowed&&(!!dir||n.target!==null),strain=n.gap>29;
+ if(strain&&n.clock-n.groupWarning>4){n.groupWarning=n.clock;speak(nightDist(n.party[4],p0)>nightDist(n.party[2],p0)?'Ema':'Tomáš','„Počkejte! Neumíme se teleportovat!“',2900)}
+ nightActionTick(n,dt,nightKeys.has('shift'),hasMove&&!strain);
+ if(crowd&&n.stress>65&&n.avoid<=0&&allowed&&n.dodge<=0&&n.wait<=0){
   n.avoid=1.35;const cp=nightPosition(crowd.m);n.avoidFrom=cp;if(n.mover.to!==null&&nightDist(nightN(n.mover.to),cp)<nightDist(nightN(n.mover.at),cp))nightReverse(n.mover);n.route=[];n.target=null;
   speak('Eva','„Počkejte, tady je strašně plno! Uhneme jim.“',3800);
  }
- const speed=(n.energy<19||n.morale<15?4.7:Math.min(11.9,8.2+n.energy*.035))*Math.max(.43,1-n.stress*.004);
+ const pace=(n.energy<19||n.morale<15?5.0:Math.min(12.5,9.3+n.energy*.035))*Math.max(.46,1-n.stress*.004);
+ const speed=(strain?Math.min(pace,5.5):pace)*(n.stumble>0?.30:n.dodge>0?1.58:n.sprinting?1.75:1);
  let moved=0,m=n.mover;
- if(n.avoid>0){
+ if(n.wait>0||n.stumble>.75){n.avoid=Math.max(0,n.avoid-dt)}
+ else if(n.avoid>0){
   n.avoid-=dt;moved=nightWalk(m,dt*4.8,at=>{const a=nightN(at);return a.links.slice().sort((x,y)=>nightDist(nightN(y.to),n.avoidFrom)-nightDist(nightN(x.to),n.avoidFrom)).find(l=>nightDist(nightN(l.to),n.avoidFrom)>nightDist(a,n.avoidFrom))?.to},i=>n.visited.add(i))
  }else if(allowed){
   if(dir){n.route=[];n.target=null;if(m.to!==null&&nightAlign(nightN(m.at),nightN(m.to),dir)<-.22)nightReverse(m);
@@ -220,6 +297,15 @@ function tickIsoNight(n,dt){
   }
  }
  const p=nightPosition(m);n.motion=moved;
+ nightBikeTick(n,dt,p0,p,dir,moved);
+ const puddle=n.puddles.find(v=>nightDist(p,v)<=v.radius+1);
+ if(moved>0||!puddle){
+  const wet=nightPuddleContact(n,puddle);
+  if(wet){nightFx(n,p,wet==='jump'?'dodge':'splash',wet==='slip'?'UJELY NOHY!':wet==='jump'?'PŘES LOUŽI!':'ŽBLUŇK!',.85);
+   if(wet==='slip'&&n.clock-n.lastWarning>3){speak('Tomáš','„Brzdíme, to není hokej!“',3200);n.lastWarning=n.clock}
+  }
+ }
+ if(moved>0&&Math.floor(n.clock*9)!==Math.floor((n.clock-dt)*9)&&n.actionFx.length<20)nightFx(n,p,'steps','',.35);
  if(moved>0){n.walked+=moved;n.morale=Math.max(0,n.morale-moved*.065);n.energy=Math.max(0,n.energy-moved*.073);
   const recent=n.trail.at(-1);if(nightDist(p,recent)>.55){n.trail.push({...p});if(n.trail.length>125)n.trail.shift()}
  }
@@ -233,7 +319,7 @@ function tickIsoNight(n,dt){
    let dist=lag+extra,at=n.trail.length-1;while(at>0&&dist>0){dist-=nightDist(n.trail[at],n.trail[at-1]);at--}dest=n.trail[at]||p;
    if(i===1&&crowd){const cp=nightPosition(crowd.m),dx=dest.x-cp.x,dy=dest.y-cp.y,len=Math.max(1,Math.hypot(dx,dy));dest={x:dest.x+dx/len*2.7,y:dest.y+dy/len*2.7}}
   }
-  const who=n.party[i],len=nightDist(who,dest),step=Math.min(len,dt*(i===4?10.2:i===2?10.8:15)),u=len?step/len:0;
+  const who=n.party[i],len=nightDist(who,dest),step=Math.min(len,dt*(i===4?(n.energy<20?8.2:11.2):i===2?(n.morale<20?8.5:11.5):16.5)),u=len?step/len:0;
   if(j===0){who.x=p.x;who.y=p.y;who.face=m.face;who.walk=moved?m.walk:0}
   else {if(step>.05){if(Math.abs(dest.x-who.x-dest.y+who.y)>.15)who.face=(dest.x-who.x-dest.y+who.y)>0?1:-1;who.walk=(who.walk||0)+step*.8}else who.walk=0;who.x+=(dest.x-who.x)*u;who.y+=(dest.y-who.y)*u}
  }
@@ -256,7 +342,7 @@ function nightBuilding(n,b){
  const corners=nightRect(b),p=corners.map(v=>nightP(n,v)),z=b.height*4.4,roof=p.map(([x,y])=>[x,y-z]),[wx,wy]=nightP(n,b);
  if(wx<-210||wx>W+210||wy<-120||wy>H+170)return;
  const pal=nightPalette[b.style],player=nightPosition(n.mover);
- c.save();if(nightDist(b,player)<18&&nightDepth(b)>nightDepth(player))c.globalAlpha=.68;
+ c.save();if(nightDist(b,player)<23&&nightDepth(b)>nightDepth(player))c.globalAlpha=.38;
  poly(c,p.map(([x,y])=>[x+20,y+11]),'#101b2c88',null);
  // Long wall faces are sorted by depth so they remain correct for actual curved streets.
  const walls=[0,1,2,3].map(i=>({i,depth:nightDepth(corners[i])+nightDepth(corners[(i+1)%4])})).sort((a,b)=>a.depth-b.depth);
@@ -283,8 +369,8 @@ function nightBuilding(n,b){
  }
  if(b.station){
   const [sx,sy]=nightP(n,nightN(nightG.start));
-  round(c,sx-48,sy-70,96,23,3,'#e3e1c7','#1b3544',1.8);
-  round(c,sx-46,sy-68,24,19,3,'#456ecc',null);txt(c,'I-16',sx-34,sy-55,10,'#fff5d5',900,'center');txt(c,'西巣鴨駅',sx+13,sy-54,13,'#233a48',850,'center');
+  round(c,sx-48,sy-100,96,23,3,'#e3e1c7','#1b3544',1.8);
+  round(c,sx-46,sy-98,24,19,3,'#456ecc',null);txt(c,'I-16',sx-34,sy-85,10,'#fff5d5',900,'center');txt(c,'西巣鴨駅',sx+13,sy-84,13,'#233a48',850,'center');
   line(c,[[sx-22,sy-3],[sx+17,sy-3]],'#ebd276',2);
  }
  if(b.venue){
@@ -309,7 +395,9 @@ function nightStreet(n){
   c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.beginPath();
   for(const e of nightG.edges){const a=nightP(n,nightN(e.a)),b=nightP(n,nightN(e.b));c.moveTo(...a);c.lineTo(...b)}c.stroke()
  }
- streets('#122533',33);streets('#5c686b',27);streets('#384c59',21);streets('#435260',15);
+ streets('#112a3e',33);streets('#536c79',27);streets('#243b4c',21);streets('#354f62',15);
+ // Long, intermittent glints make the wet asphalt visibly reflective.
+ c.save();c.setLineDash([12,36]);streets('#83c2ce55',3.3);c.restore();
  c.save();c.setLineDash([6,14]);streets('#aab4ae45',1.3);c.restore();
  // Junction markings, small awnings and sidewalk lamps.
  nightG.nodes.forEach((v,i)=>{
@@ -330,7 +418,13 @@ function nightLocal(n,p,id,walk=0,face=1,highlight=false){
  round(c,-7,-24,14,16,4,costume,'#26313e',1);line(c,[[-5,-21],[-8-a*.4,-13]],costume,4);line(c,[[5,-21],[8+a*.4,-13]],costume,4);
  ellipse(c,0,-29,6,7,skin,'#303342',1);poly(c,[[-6,-27],[-7,-33],[-3,-36],[4,-35],[7,-31],[3,-31],[0,-33],[-4,-30]],id%8===0?'#aaa49a':'#27313e',null);
  if(id%4===0)round(c,-10,-20,5,11,2,'#b09a73','#202c3b',1);
- if(highlight){round(c,-10,-51,20,14,5,'#e5d6af','#233b4d',1);txt(c,'?',0,-40,13,'#273b45',850,'center')}
+ // Japanese convenience-store umbrellas in a few warm colors; locals
+ // carry them naturally in the downpour, except the signposted residents.
+ if(!highlight){
+  const hue=['#a6c2c7','#c38475','#b6cba3','#9baaac','#ceb789','#879baa'][id%6],sway=Math.sin(walk*.6)*1.5;
+  line(c,[[2,-13],[3+sway,-42]],'#9baab0',1.2);
+  c.beginPath();c.moveTo(-14+sway,-37);c.quadraticCurveTo(-12+sway,-51,2+sway,-54);c.quadraticCurveTo(16+sway,-51,17+sway,-37);c.quadraticCurveTo(11+sway,-40,7+sway,-37);c.quadraticCurveTo(2+sway,-40,-3+sway,-37);c.quadraticCurveTo(-8+sway,-40,-14+sway,-37);c.fillStyle=hue;c.fill();c.strokeStyle='#344656';c.lineWidth=1.2;c.stroke();line(c,[[2+sway,-53],[2+sway,-40]],'#e4e6d270',.8);
+ }else{round(c,-10,-51,20,14,5,'#e5d6af','#233b4d',1);txt(c,'?',0,-40,13,'#273b45',850,'center')}
  c.restore()
 }
 function nightVending(n,v){
@@ -364,6 +458,11 @@ function nightMiniMap(n){
  const scale=Math.min((w-2*margin)/(maxX-minX),(h-59)/(maxY-minY)),mx=x+w/2-(maxX+minX)*scale/2,my=y+39-minY*scale;
  const pos=p=>[mx+p.x*scale,my+p.y*scale];
  for(const e of nightG.edges){const seen=n.visited.has(e.a)&&n.visited.has(e.b);line(c,[pos(nightN(e.a)),pos(nightN(e.b))],seen?'#d9ba78':'#63838d',seen?2.8:1.55)}
+ // The outlined diamond is the close-up camera footprint.
+ const bounds=[[0,0],[W,0],[W,H],[0,H]].map(([u,v])=>pos(nightWorld(n,u,v)));
+ c.save();c.beginPath();c.rect(x+6,y+35,w-12,h-53);c.clip();poly(c,bounds,'#b4d1e116','#8dd5e488',1);c.restore();
+ if(n.route.length){c.save();c.setLineDash([3,5]);line(c,[pos(nightPosition(n.mover)),...n.route.map(i=>pos(nightN(i)))],'#f4cb84',1.6);c.restore()}
+ for(const b of n.bikes)if(!b.resolved&&nightDist(nightPosition(b.m),nightPosition(n.mover))<65){const [x,y]=pos(nightPosition(b.m));ellipse(c,x,y,3,3,'#f28a71')}
  const [sx,sy]=pos(nightN(nightG.start));ellipse(c,sx,sy,4,4,'#84addb');txt(c,'I-16',sx-5,sy-7,10,'#b4d6ff',850,'right');
  for(const v of n.discovered){if(v.kind==='home'&&nightDist(nightPosition(n.mover),nightN(v.node))>20)continue;const [px,py]=pos(nightN(v.node)),clr={beer:'#f8ae69',food:'#e8c984',drink:'#84d9db',npc:'#c3b9df',home:'#93d1a6'}[v.kind];ellipse(c,px,py,3.8,3.8,clr,'#132f3f',1)}
  const [px,py]=pos(nightPosition(n.mover));ellipse(c,px,py,6,6,'#ffdf84','#fff2c1',1.7);
@@ -371,13 +470,20 @@ function nightMiniMap(n){
 }
 function nightHud(n){
  round(c,19,19,580,80,10,'#112838ed','#b0aa83',2);
- txt(c,'夜の東京  ·  Najděte ubytování',34,48,25,'#ffe4b2',900);
+ txt(c,'夜の東京  ·  Liják v Nishi-Sugamo',34,48,25,'#ffe4b2',900);
  txt(c,'西巣鴨 1-36-10  ·  Destined Bonds Haven',35,73,17,'#d7e6db',750);
- txt(c,'Ušli jste '+Math.round(n.walked)+' m',35,91,12,'#a9c5c6',650);
- const values=[['Tomáš · nálada',n.morale,'#d7a663'],['Ema · energie',n.energy,'#9cc78c'],['Eva · nepohoda',n.stress,'#d58476']];
- let i=0;for(const [label,val,col] of values){const x=20+i*180;round(c,x,107,174,42,6,'#112839e8','#5f7c7d',1);txt(c,label,x+8,123,12,'#f4e3bf',750);txt(c,Math.round(val)+'%',x+166,123,12,'#f4e3bf',750,'right');round(c,x+8,132,158,8,4,'#314957',null);if(val>0)round(c,x+8,132,158*val/100,8,4,col,null);i++}
+ txt(c,'Ušli jste '+Math.round(n.walked)+' m · Úhyby '+n.nearMisses+' · Louže '+n.splashes,35,91,12,'#a9c5c6',650);
+ const values=[['Tomáš · nálada',n.morale,'#d7a663'],['Ema · energie',n.energy,'#9cc78c'],['Eva · stres',n.stress,'#d58476'],['Sprint · síla',n.stamina,'#83cbdf']];
+ let i=0;for(const [label,val,col] of values){const x=20+i*145;round(c,x,107,140,42,6,'#112839e8','#5f7c7d',1);txt(c,label,x+7,123,12,'#f4e3bf',750);txt(c,Math.round(val)+'%',x+133,123,12,'#f4e3bf',750,'right');round(c,x+8,132,124,8,4,'#314957',null);if(val>0)round(c,x+8,132,124*val/100,8,4,col,null);i++}
  const status=['beer','food','drink'].map((k,i)=>({text:['🍺 Pivo','🍙 Jídlo','🧃 Pití'][i],done:n.received[k]}));
  let x=20;for(const s of status){round(c,x,157,122,30,7,s.done?'#315f50ed':'#152b3de8',s.done?'#7ecd9f':'#708b8c',1.4);txt(c,(s.done?'✓ ':'')+s.text,x+61,178,14,s.done?'#c9efbc':'#f6dda4',800,'center');x+=128}
+ const warn=n.bikeWarning,slip=n.stumble>0;
+ if(warn||slip||n.gap>23||n.wait>0){
+  const title=warn?'! POZOR · '+(warn.bike.kind==='delivery'?'ROZVOZ!':'KOLO!'):slip?'MOKRÁ DLAŽBA!':n.wait>0?'Výprava se schází':'Počkejte na ostatní!';
+  const detail=warn?'MEZERNÍK · ÚHYB':slip?'Zpomalte, než se vzpamatují.':n.wait>0?'Síla se obnovuje.':'Zpomalte nebo použijte Počkat.';
+  round(c,610,19,391,65,8,warn?'#7b3735ef':'#18394def',warn?'#ffd08a':'#93b7c8',2.2);
+  txt(c,title,805,44,21,'#fff0c8',900,'center');txt(c,detail,805,66,14,'#f4e0bb',750,'center');
+ }
  if(n.hint&&n.clock<n.hintUntil){round(c,20,197,545,47,7,'#102c3bee','#b6cba2',1.2);txt(c,'Místní: '+n.hint.replace(/^„|“$/g,'').slice(0,68),32,217,14,'#e6eac9',750);txt(c,'Kompas na mapce ukazuje sever.',32,235,12,'#abc3c4',650)}
  if(n.showMap)nightMiniMap(n);
  // A world compass for isometric movement, distinct from the north-up map.
@@ -386,10 +492,74 @@ function nightHud(n){
  line(c,[[cx-25,cy-13],[cx+25,cy+13]],'#88a8ac',1.6);line(c,[[cx-25,cy+13],[cx+25,cy-13]],'#88a8ac',1.6);
  txt(c,'S',cx+31,cy-13,13,'#ffe1a0',850,'center');txt(c,'J',cx-31,cy+19,13,'#b5c5c5',700,'center');txt(c,'V',cx+31,cy+21,13,'#b5c5c5',700,'center');txt(c,'Z',cx-31,cy-13,13,'#b5c5c5',700,'center');
 }
+function nightPuddle(n,p){
+ const [x,y]=nightP(n,p),rx=p.radius*NightScale*1.6,ry=p.radius*NightScale*.68;
+ if(x<-35||x>W+35||y<-25||y>H+25)return;
+ ellipse(c,x,y,rx,ry,'#092c49b8','#6fb1cb99',1.25);
+ ellipse(c,x-2,y-1,rx*.74,ry*.58,'#6d9fc327');
+ line(c,[[x-rx*.6,y+ry*.16],[x+rx*.43,y+ry*.16]],'#a6e2eb7d',1.1);
+ for(let i=0;i<2;i++){let u=(n.clock*.9+i*.5+nightRnd(p.id))%1;c.save();c.globalAlpha=(1-u)*.74;ellipse(c,x+rx*.22*(i?1:-1),y-ry*.12,Math.max(.5,rx*u*.65),Math.max(.5,ry*u*.7),null,'#b3ecf2',.85);c.restore()}
+}
+function nightBikeArt(n,b){
+ const p=nightPosition(b.m),[x,y]=nightP(n,p),face=b.m.face,delivery=b.kind==='delivery';
+ c.save();c.translate(x,y);c.scale(face,1);
+ // Headlamp and wet spray.
+ const beam=c.createLinearGradient(10,-10,58,-1);beam.addColorStop(0,'#ffecb274');beam.addColorStop(1,'#ffecb200');
+ poly(c,[[13,-13],[72,-19],[72,10],[13,-7]],beam,null);
+ ellipse(c,0,3,29,6,'#13283d88');
+ for(const off of [-13,13]){ellipse(c,off,-7,8,8,'#172a36','#aec8c8',1.7);ellipse(c,off,-7,2,2,'#909e9f');for(let k=0;k<4;k++){const a=b.m.walk+k*Math.PI*.5;line(c,[[off,-7],[off+Math.cos(a)*7,-7+Math.sin(a)*7]],'#718991',.85)}}
+ line(c,[[-13,-7],[-2,-21],[13,-7],[-13,-7],[0,-9],[-2,-21]],'#d09952',2.4);
+ line(c,[[13,-7],[10,-24],[15,-24]],'#b6c7c7',2);
+ line(c,[[-3,-21],[-9,-21]],'#192f3e',2.5);
+ const coat=delivery?'#c2794b':'#8fc2ce',leg=Math.sin(b.m.walk*2);
+ line(c,[[-3,-24],[3,-12+leg*4],[0,-8]],'#25384b',5);
+ line(c,[[-3,-24],[-4,-13-leg*4],[0,-8]],'#44596b',5);
+ line(c,[[-3,-24],[3,-35]],coat,11);line(c,[[2,-32],[8,-25],[12,-24]],coat,4);
+ ellipse(c,4,-40,6.6,7.3,'#e3b699','#263141',1.2);
+ ellipse(c,4,-44,8,4.7,delivery?'#ffe9b2':'#ba6961','#203543',1.4);line(c,[[1,-45],[8,-45]],'#e6dcb1',1.1);
+ if(delivery){round(c,-24,-36,16,14,2,'#ab573e','#f2d594',1.2);txt(c,'配',-16,-26,9,'#feebbb',850,'center')}
+ ellipse(c,17,-15,3.8,3.4,'#fff1c1');ellipse(c,-21,-14,2.4,2.4,'#e75c4d');
+ for(let i=0;i<4;i++){const u=(n.clock*4+i*.25)%1;line(c,[[-22-u*24,-2+i*.9],[-24-u*35,-6+i*.8]],'#a3d8e869',1.5)}
+ c.restore();
+ if(!b.resolved&&nightDist(p,nightPosition(n.mover))<32){round(c,x-10,y-70,20,21,6,'#e8b465','#ffedb9',1.8);txt(c,'!',x,y-54,18,'#763e32',900,'center')}
+}
+function nightWaterFx(n,e){
+ const [x,y]=nightP(n,e),a=nightClamp((n.clock-e.at)/(e.until-e.at),0,1);
+ c.save();c.globalAlpha=1-a;
+ if(e.kind==='splash'||e.kind==='steps'||e.kind==='bump'){
+  const r=e.kind==='steps'?9:e.kind==='bump'?33:20;
+  ellipse(c,x,y,Math.max(1,r*a),Math.max(.6,r*a*.36),null,'#b9ecf1',1.5);
+  for(let i=0;i<9;i++){let angle=i*Math.PI*2/9+e.x*.04;const xx=x+Math.cos(angle)*r*a,yy=y+Math.sin(angle)*r*a*.4-17*Math.sin(a*Math.PI);line(c,[[xx,yy],[xx+Math.cos(angle)*3,yy-5]],'#b6e4ee',1.4)}
+ }
+ if(e.kind==='dodge'){ellipse(c,x,y,10+20*a,4+7*a,null,'#ffdda0',1.8);for(let i=0;i<3;i++)line(c,[[x-18-a*13,y-12-i*5],[x-8-a*12,y-12-i*5]],'#fbe5c0',1.6)}
+ if(e.text){c.globalAlpha=Math.min(1,(1-a)*2);const word=e.text;round(c,x-word.length*3.8-7,y-59-a*16,word.length*7.6+14,21,4,e.kind==='bump'||e.kind==='splash'?'#365d78e8':'#224759e8','#a5d7d4',1.1);txt(c,word,x,y-44-a*16,12,'#ffedc5',900,'center')}
+ c.restore()
+}
+function nightRain(n){
+ // Real-time screen-space rain, independent of the camera zoom. Streaks
+ // have two depths, diagonal wind, and a subtle blue storm veil.
+ c.save();c.fillStyle='#26537116';c.fillRect(0,0,W,H);
+ const clock=n.clock,wind=14+Math.sin(clock*.49)*4;
+ for(let layer=0;layer<2;layer++){
+  c.beginPath();const count=layer?165:420,speed=layer?980:690,alpha=layer?'#bddef090':'#91b9d459';
+  for(let i=0;i<count;i++){
+   const k=i+layer*523,phase=nightRnd(k+373),length=(layer?28:13)+nightRnd(k+2057)*(layer?26:16);
+   const py=(nightRnd(k+137)*H+clock*speed*(.7+phase*.6))%(H+80)-40;
+   const px=((nightRnd(k+201)*W+clock*(-130-wind*3)*(1+phase*.3))%(W+80)+W+80)%(W+80)-40;
+   c.moveTo(px,py);c.lineTo(px-length*.43,py+length);
+  }
+  c.strokeStyle=alpha;c.lineWidth=layer?1.4:.75;c.stroke()
+ }
+ c.restore()
+}
 function drawIsoNight(n){
- if(n.phase==='intro'){if(art.night?.naturalWidth)c.drawImage(art.night,0,0,W,H);else printScene('tokyo');return}
- if(n.phase==='arrival'){if(art.haven?.naturalWidth)c.drawImage(art.haven,0,0,W,H);else printScene('tokyo');round(c,350,34,580,70,12,'#142d40eb','#edca80',3);txt(c,'ついに到着！ · Našli jsme domov!',640,78,32,'#ffe8b4',850,'center');return}
+ if(n.phase==='intro'){if(art.night?.naturalWidth)c.drawImage(art.night,0,0,W,H);else printScene('tokyo');nightRain({clock:t});return}
+ if(n.phase==='arrival'){if(art.haven?.naturalWidth)c.drawImage(art.haven,0,0,W,H);else printScene('tokyo');nightRain({clock:t});round(c,350,34,580,70,12,'#142d40eb','#edca80',3);txt(c,'ついに到着！ · Našli jsme domov!',640,78,32,'#ffe8b4',850,'center');return}
+ // Zoom the complete world, not just street coordinates: roofs, people,
+ // shadows and puddles are all enlarged equally. HUD and minimap stay crisp.
+ c.save();c.translate(W*.5,H*.53);c.scale(NightZoom,NightZoom);c.translate(-W*.5,-H*.53);
  nightStreet(n);
+ for(const p of n.puddles)nightPuddle(n,p);
  const objects=[];
  for(const b of n.buildings){const [x,y]=nightP(n,b);if(x>-170&&x<W+170&&y>-100&&y<H+175)objects.push({depth:nightDepth(b)+b.depth*.45,fn:()=>nightBuilding(n,b)})}
  for(const v of n.venues){
@@ -401,6 +571,7 @@ function drawIsoNight(n){
   const q=nightN(k),a=nightN(q.links[0].to),dx=a.x-q.x,dy=a.y-q.y,d=Math.hypot(dx,dy),p={x:q.x+dy/d*6,y:q.y-dx/d*6};
   objects.push({depth:nightDepth(p),fn:()=>nightLamp(n,p,k)})
  }
+ for(const b of n.bikes)objects.push({depth:nightDepth(nightPosition(b.m)),fn:()=>nightBikeArt(n,b)});
  for(const z of n.crowds){
   for(let i=0;i<z.count;i++){
    const p=z.trail[Math.min(z.trail.length-1,Math.floor(i/2)*15)]||nightPosition(z.m),off=(i%2===0?-1:1)*1.6,person={x:p.x+off,y:p.y-off};
@@ -410,13 +581,20 @@ function drawIsoNight(n){
  const lead=n.party[n.leader],order=[n.leader,...[0,1,3,4,2].filter(i=>i!==n.leader)];
  for(let j=0;j<order.length;j++){
   const i=order[j],p=n.party[i],q={x:p.x,y:p.y}; // small lateral stagger when the party bunches up
-  if(j){const off=(j%2?1:-1)*2.1;if(nightDist(q,lead)<3){q.x+=off+j*1.25;q.y-=off-j*.9} else {q.x+=off*.5;q.y-=off*.5}}
-  objects.push({depth:nightDepth(q)+.3,fn:()=>{const [x,y]=nightP(n,q);people[i].flip=p.face;drawPerson(c,people[i],x,y,people[i].scale*.34,p.walk,i===n.leader);if(i===n.leader){round(c,x-32,y+7,64,17,5,'#ffe2a7','#263d49',1);txt(c,people[i].name,x,y+19,12,'#263b46',850,'center')}else txt(c,people[i].name,x,y+14,11,'#ffe2b1',800,'center')}})
+  if(j){const blend=nightClamp(1-nightDist(q,lead)/10,0,1),side=j%2?-1:1,off=side*(1.15+blend*(j<=2?4.7:8.7));q.x+=off+blend*(j>2?1.8:0);q.y-=off-blend*(j>2?1.8:0)}
+  objects.push({depth:nightDepth(q)+.3,fn:()=>{const [x,y]=nightP(n,q);people[i].flip=p.face;
+  const evade=n.dodge>0?Math.sin((1-n.dodge/NIGHT_ACTION.dodgeTime)*Math.PI):0;
+  const wobble=n.stumble>0?Math.sin(n.clock*27+i)*Math.min(.18,n.stumble*.18):0;
+  c.save();c.translate(x+evade*(j%2?-8:9),y-evade*(i===n.leader?13:7));c.rotate(wobble);
+  drawPerson(c,people[i],0,0,people[i].scale*.34,p.walk,i===n.leader);c.restore();if(i===n.leader){round(c,x-32,y+7,64,17,5,'#ffe2a7','#263d49',1);txt(c,people[i].name,x,y+19,12,'#263b46',850,'center')}else if(nightDist(q,lead)>9)txt(c,people[i].name,x,y+14,11,'#ffe2b1',800,'center')}})
  }
  objects.sort((a,b)=>a.depth-b.depth);for(const o of objects)o.fn();
  if(n.target!==null){const [x,y]=nightP(n,nightN(n.target));ellipse(c,x,y,12+Math.sin(t*5)*2,6,'#ffcb7433','#ffd38b',1.8);line(c,[[x,y-6],[x,y-20]],'#ffda89',2);poly(c,[[x,y-20],[x+11,y-17],[x,y-13]],'#ffdd94',null)}
  for(const v of n.venues)nightMarker(n,v);
  if(n.effect&&n.clock<n.effect.until){const p=nightN(n.effect.node),[x,y]=nightP(n,p),s=(n.effect.until-n.clock),z=Math.min(1,s/3.5),icon={beer:'🍺',food:'🍙',drink:'🧃',hint:'💡',confused:'?!'}[n.effect.kind]||'★';c.save();c.globalAlpha=Math.min(1,s);txt(c,icon,x,y-85-(1-z)*25,34,'#f9d99a',900,'center');for(let i=0;i<6;i++)txt(c,'✧',x+Math.cos(i*Math.PI/3+t*2)*36,y-77+Math.sin(i*Math.PI/3+t*2)*20,16,'#ffe1a4',850,'center');c.restore()}
+ for(const e of n.actionFx)nightWaterFx(n,e);
+ c.restore();
+ nightRain(n);
  // Subtle night vignette: warm light pools stand out against ink-blue paper.
  const grad=c.createRadialGradient(W/2,H*.49,200,W/2,H*.49,W*.65);grad.addColorStop(0,'#07152200');grad.addColorStop(1,'#071522a0');c.fillStyle=grad;c.fillRect(0,0,W,H);
  nightHud(n);

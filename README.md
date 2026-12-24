@@ -138,15 +138,21 @@ around the actual publicly listed address, Nishisugamo 1-36-10 (the shortest
 graph route is about 435 m). This is a connected, partial street graph, not
 a comprehensive map or a survey of storefronts. Buildings, shops, pedestrians,
 and conversations are fictional gameplay scenery. Walk with WASD, arrows,
-touch buttons or click a mapped street. Press E near a shop, local resident,
-or doorway; M toggles the north-up map. Only Honza and Eva lead. Moving crowds
-make Eva uncomfortable, requiring a pause or detour. The group must obtain a
+touch buttons or click a mapped street. The camera is zoomed 1.8× around the
+characters, with an overview on the minimap. Heavy rain, umbrellas, wet streets
+and splashing puddles create a nighttime storm. Hold Shift to sprint, use Space
+to dodge approaching cyclists and jump puddles, or pause so tired companions
+can catch up and stamina recovers. Press E near a shop, local resident,
+or doorway; M toggles the north-up map. Only Honza and Eva lead. Dense moving
+crowds make Eva uncomfortable, requiring a pause or detour. The group must obtain a
 beer for Tomáš (mood), food, and a juice for Ema (energy), then discover the
 correct address; even when tired they can keep walking slowly. Ask residents
 with different phrasings to get directions, or show the Japanese address.
 The woodblock artwork opens and concludes the walk. The debug-scene picker
 includes the night walk. Run `node tests/night.cjs` to validate connectivity,
-distance, navigation, venue reachability, and collection objectives.
+distance, navigation, venue reachability, and collection objectives. Run
+`node tests/night-action.cjs` to validate camera coordinates, rainy street
+hazards, stamina, dodging, and a complete simulated walk.
 
 The sound button controls original music and sound effects. Station music
 automatically goes silent during the entire chime puzzle (not the chime
