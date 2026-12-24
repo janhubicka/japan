@@ -2,20 +2,36 @@
 let atmBoss=null;
 const bossKeys={a:'left',d:'right',w:'jump',s:'down',arrowleft:'left',arrowright:'right',arrowup:'jump',arrowdown:'down',j:'punch',k:'kick',l:'guard',i:'special',' ':'guard'};
 const bossKeySlots=[['left','A','◀'],['right','D','▶'],['jump','W','SKOK'],['down','S','DŘEP'],['punch','J','ÚDER'],['kick','K','KOP'],['guard','L','KRYT'],['special','I','KIAI']];
+const bossFearQuotes=[
+ ['„Tohle v učebnici nebylo!“','„Já jsem jen tlumočník!“'],
+ ['„Raději zaplatím kartou!“','„Tohle není běžný poplatek!“'],
+ ['„Má jenom kovové pěsti?“','„Dlužím mu snad něco?“'],
+ ['„Honzo, překládej RUN!“','„To je minimálně level 99!“'],
+ ['„Já chci radši automat na pití!“','„Mami, on má ruce!“']
+];
 function startAtmBoss(label,msg){
  if(atmBoss||comic||S.stage!==2||![1,2].includes(active))return;
  const modal=$('#modal'),dialog=modal.querySelector('.dialog');if(!dialog)return;
  const panel=document.createElement('section');panel.className='boss-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Souboj s rozzuřeným bankomatem');
- panel.innerHTML='<header class="boss-head"><div><small>成田空港 · BANKOMAT</small><strong>BITVA O JENY</strong></div><div class="boss-round">空手 · ARCADE</div></header><canvas width="960" height="500" aria-label="Bojová aréna Eva nebo Tomáš proti bankomatu"></canvas><div class="boss-instruct" role="status" aria-live="polite"></div><div class="boss-actions">'+bossKeySlots.map(([key,k,n])=>'<button data-move="'+key+'" aria-label="'+n+' ('+k+')"><kbd>'+k+'</kbd><span>'+n+'</span></button>').join('')+'</div><button class="boss-main">Do boje!</button>';
+ panel.innerHTML='<header class="boss-head"><div><small>成田空港 · BANKOMAT</small><strong>BITVA O JENY</strong></div><div class="boss-round">空手 · ARCADE</div></header><canvas width="960" height="500" aria-label="Bojová aréna rodiny proti bankomatu"></canvas><div class="boss-instruct" role="status" aria-live="polite"></div><div class="boss-actions">'+bossKeySlots.map(([key,k,n])=>'<button data-move="'+key+'" aria-label="'+n+' ('+k+')"><kbd>'+k+'</kbd><span>'+n+'</span></button>').join('')+'</div><div class="boss-roster" hidden aria-label="Vyber dalšího bojovníka">'+people.map((p,i)=>'<button data-fighter="'+i+'" aria-label="'+p.name+' – '+ATM_FIGHTERS[i].tag+'"><span><kbd>'+(i+1)+'</kbd> '+p.name+'</span><small>'+ATM_FIGHTERS[i].tag+'</small></button>').join('')+'</div><button class="boss-main">Do boje!</button>';
  dialog.hidden=true;modal.append(panel);dialogClose=false;$('#speech').classList.add('hidden');
  S.atmBossAttempts=(S.atmBossAttempts||0)+1;
  const seed=(S.atmBossAttempts*7919+Math.floor(Math.random()*65535))|0;
- atmBoss={panel,dialog,session:S,person:active,choice:label,message:msg,seed,duel:newAtmDuel(seed,active),last:performance.now(),signature:'',paused:false,keys:new Set(),touch:new Map()};
+ atmBoss={panel,dialog,session:S,person:active,customer:active,round:1,losses:[],choice:label,message:msg,seed,duel:newAtmDuel(seed,active),last:performance.now(),signature:'',paused:false,keys:new Set(),touch:new Map()};
  for(const b of panel.querySelectorAll('[data-move]')){
   b.onpointerdown=e=>{if(!atmBoss||b.disabled)return;e.preventDefault();b.setPointerCapture(e.pointerId);atmBoss.touch.set(e.pointerId,b.dataset.move);bossInputSync()};
   for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,e=>{if(!atmBoss)return;atmBoss.touch.delete(e.pointerId);bossInputSync()});
   b.onclick=e=>{if(e.detail===0&&atmBoss?.duel.phase==='fight'){atmPress(atmBoss.duel,b.dataset.move);atmRelease(atmBoss.duel,b.dataset.move)}};
  }
+ for(const b of panel.querySelectorAll('[data-fighter]'))b.onclick=()=>bossSelect(Number(b.dataset.fighter));
+ // The large illustrated cards are also actionable, on mouse and touch.
+ panel.querySelector('canvas').addEventListener('pointerup',e=>{
+  if(!atmBoss||!atmRosterReady(atmBoss.duel))return;
+  const r=e.currentTarget.getBoundingClientRect(),scale=Math.min(r.width/960,r.height/500);
+  const x=(e.clientX-r.left-(r.width-960*scale)/2)/scale,y=(e.clientY-r.top-(r.height-500*scale)/2)/scale;
+  const id=Math.floor(x/192);
+  if(id>=0&&id<5&&y>=101&&y<=484&&Math.abs(x-(96+id*192))<=88)bossSelect(id)
+ });
  S.atmFightMusic=true;music.sync();karateAudio.sync();
  panel.querySelector('.boss-main').onclick=bossMain;bossControls(true);panel.querySelector('.boss-main').focus();
 }
@@ -28,21 +44,37 @@ function bossInputSync(){
  const pressed=new Set([...q.keys].map(k=>bossKeys[k]));for(const key of q.touch.values())pressed.add(key);
  for(const [key] of bossKeySlots){if(pressed.has(key))atmPress(q.duel,key);else atmRelease(q.duel,key)}
 }
+function bossSelect(person){
+ const q=atmBoss;if(!q||$('#scenes').open||q.session!==S||S.stage!==2)return false;
+ const next=atmRematch(q.duel,person,q.seed+179);if(!next)return false;
+ q.losses.push(q.person);q.seed+=179;q.round++;q.person=person;q.duel=next;
+ bossClear();q.paused=false;q.last=performance.now();q.signature='';bossControls(true);karateAudio.sync(true);
+ q.panel.querySelector('.boss-main').focus();return true
+}
 function bossMain(){
  const q=atmBoss;if(!q)return;const d=q.duel;
  if(q.paused){q.paused=false;q.last=performance.now();bossControls(true);karateAudio.sync(true);return}
  if(d.phase==='intro'){atmStart(d);q.last=performance.now();bossControls(true);karateAudio.sync(true);return}
- if(d.phase==='lost'){q.seed+=179;q.duel=newAtmDuel(q.seed,q.person);bossClear();atmStart(q.duel);q.last=performance.now();q.signature='';bossControls(true);karateAudio.sync(true);return}
+ if(d.phase==='lost')return;
  if(d.phase==='won'&&d.time>=.9){
   S.atmBossWins=(S.atmBossWins||0)+1;stopAtmBoss();dialogClose=true;
   const m=$('#modal .msg');if(m)m.textContent='Bankomat se vzdal a hluboce uklonil. Zkuste to znovu – '+q.message;
-  speak(people[q.person].name,'„A teď prosím normálně. Deset tisíc jenů.“',4700);
+  active=q.customer;update();
+  speak(people[q.person].name,q.person===q.customer?'„A teď prosím normálně. Deset tisíc jenů.“':'„Tak, bankomat je zkrocen! '+(q.customer===1?'Evo':'Tomáši')+', teď už můžeš vybrat peníze.“',4700);
   q.dialog.querySelector('.choice')?.focus()
  }
 }
 function atmBossKey(e){
  const q=atmBoss;if(!q||$('#scenes').open)return false;
  const k=e.key.toLowerCase();
+ if(q.duel.phase==='lost'){
+  if(atmRosterReady(q.duel)&&/^[1-5]$/.test(k)){e.preventDefault();if(!e.repeat)bossSelect(Number(k)-1);return true}
+  // Enter/Space activate the focused roster button natively; Tab and arrows
+  // are not consumed by battle movement while the roster is displayed.
+  if(atmRosterReady(q.duel)&&e.target?.closest?.('[data-fighter]'))return false;
+  if(k==='enter'||bossKeys[k]){e.preventDefault();return true}
+  return false
+ }
  if(k==='enter'){e.preventDefault();if(!e.repeat)bossMain();return true}
  if(k==='p'||k==='escape'){
   e.preventDefault();if(!e.repeat&&q.duel.phase==='fight'){q.paused=!q.paused;bossClear();bossControls(true);karateAudio.sync()}return true
@@ -52,17 +84,26 @@ function atmBossKey(e){
  }
  return false
 }
-window.addEventListener('keyup',e=>{if(!atmBoss)return;const k=e.key.toLowerCase();if(bossKeys[k]){e.preventDefault();atmBoss.keys.delete(k);bossInputSync()}});
+window.addEventListener('keyup',e=>{if(!atmBoss||atmBoss.duel.phase==='lost')return;const k=e.key.toLowerCase();if(bossKeys[k]){e.preventDefault();atmBoss.keys.delete(k);bossInputSync()}});
 window.addEventListener('blur',()=>{if(atmBoss?.duel.phase==='fight'){atmBoss.paused=true;bossClear();bossControls(true);karateAudio.sync()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&atmBoss?.duel.phase==='fight'){atmBoss.paused=true;bossClear();bossControls(true);karateAudio.sync()}});
 function bossControls(force=false){
  const q=atmBoss;if(!q)return;const d=q.duel,p=d.p,ready=p.meter>=60;
- const sig=[d.phase,q.paused,ready,d.b.enraged,d.phase==='won'&&d.time>=.9].join('|');
+ const roster=atmRosterReady(d),sig=[d.phase,q.paused,ready,d.b.enraged,d.phase==='won'&&d.time>=.9,roster,q.round].join('|');
  if(force||q.signature!==sig){q.signature=sig;
   const text=q.panel.querySelector('.boss-instruct');
-  text.textContent=q.paused?'Pauza · P / Enter pro pokračování':d.phase==='intro'?'Pohyb A D / šipky, W skok, S dřep. J úder, K kop, L kryt, I Kiai!':d.phase==='lost'?'Bankomat vyhrál. Odveta?':d.phase==='won'?'VÍTĚZSTVÍ! „Sumimasen!“ Bankomat se uklání.':d.b.enraged?'REŽIM BEZ LIMITU! Pozor na rychlejší výpady.':'Skákej přes mince, přikrč se pod účtenkou. Útoč zblízka!';
-  const main=q.panel.querySelector('.boss-main');main.hidden=d.phase==='fight'&&!q.paused;main.disabled=d.phase==='won'&&d.time<.9;
-  main.textContent=q.paused?'Pokračovat':d.phase==='lost'?'Odveta!':d.phase==='won'?'Zpět k bankomatu':'Do boje!';
+  text.textContent=q.paused?'Pauza · P / Enter pro pokračování':d.phase==='intro'?'Pohyb A D / šipky, W skok, S dřep. J úder, K kop, L kryt, I Kiai!':d.phase==='lost'?(roster?'Kdo se odváží teď? Vyber 1–5.':'Bankomat vyhrál. Všichni ztuhli strachy.'):d.phase==='won'?'VÍTĚZSTVÍ! „Sumimasen!“ Bankomat se uklání.':d.b.enraged?'REŽIM BEZ LIMITU! Pozor na rychlejší výpady.':'Skákej přes mince, přikrč se pod účtenkou. Útoč zblízka!';
+  const main=q.panel.querySelector('.boss-main');main.hidden=d.phase==='lost'||d.phase==='fight'&&!q.paused;main.disabled=d.phase==='won'&&d.time<.9;
+  main.textContent=q.paused?'Pokračovat':d.phase==='won'?'Zpět k bankomatu':'Do boje!';
+  q.panel.querySelector('.boss-round').textContent='空手 · KOLO '+q.round;
+  q.panel.classList.toggle('roster-active',roster);
+  q.panel.querySelector('.boss-actions').hidden=roster;
+  const list=q.panel.querySelector('.boss-roster');list.hidden=!roster;
+  if(roster){for(const b of list.querySelectorAll('[data-fighter]')){
+   b.classList.toggle('last-fighter',Number(b.dataset.fighter)===q.person);
+   b.title=Number(b.dataset.fighter)===q.person?'Odveta – bojovat znovu':'Nastoupit do dalšího kola';
+  }if(!q.rosterShown){q.rosterShown=true;list.querySelector('[data-fighter="'+((q.person+1)%5)+'"]')?.focus()}}
+  else q.rosterShown=false;
   for(const b of q.panel.querySelectorAll('[data-move]')){b.disabled=d.phase!=='fight'||q.paused;b.classList.toggle('charged',b.dataset.move==='special'&&ready)}
  }
  for(const b of q.panel.querySelectorAll('[data-move]'))b.classList.toggle('held',!!d.held[b.dataset.move]);
@@ -83,7 +124,7 @@ function drawArcadeFighter(g,q,clock){
  let y=ATM_ARENA.floor-p.y,lean=p.stun?-.20:p.guard?-.12:isAttack?.14*effort:0;
  if(q.duel.phase==='lost'){lean=-1.24;y-=8}else if(q.duel.phase==='won'){y-=Math.abs(Math.sin(q.duel.time*8))*9}
  ellipse(g,p.x,ATM_ARENA.floor+5,41-p.y*.07,9-p.y*.018,'#1329325b');
- g.save();g.translate(p.x,y);g.scale(p.face,1);g.rotate(lean);
+ g.save();g.translate(p.x,y);g.scale(p.face,1);g.scale(q.person===4?.84:q.person===3?.92:1,q.person===4?.84:q.person===3?.92:1);g.rotate(lean);
  if(p.flash>0&&Math.floor(p.flash*45)%2&&p.stun>0)g.globalAlpha=.72;
  const bob=stance+(!isAttack&&moving?Math.abs(walk)*3:Math.sin(clock*5)*1.8);
  const hip=[-4,-75+bob],rearFoot=p.y>0?[-29,-15]:[-25+(moving?walk*18:0),-5],frontFoot=p.y>0?[25,-40]:[31-(moving?walk*18:0),-5];
@@ -225,6 +266,80 @@ function bossBanner(g,heading,sub,y=114,color='#203e4a'){
  round(g,243,y,474,80,6,'#172b39f2','#f6cd78',3);
  txt(g,heading,480,y+35,32,'#ffe7ae',950,'center');txt(g,sub,480,y+60,14,'#e5d7b6',800,'center')
 }
+// Source-image facial landmarks, in the same original atlas coordinates as
+// traveller(). The frightened pose adds new animated expressions without
+// changing the normal walking/standing sprites.
+const fearLandmarks=[
+ {eyes:[[214,63],[242,63]],mouth:[228,84]},
+ {eyes:[[604,61],[632,61]],mouth:[617,82]},
+ {eyes:[[974,60],[1004,60]],mouth:[989,80]},
+ {eyes:[[1359,60],[1385,60]],mouth:[1372,82]},
+ {eyes:[[1744,71],[1770,71]],mouth:[1757,91]}
+];
+function drawFrightenedTraveller(g,i,x,y,clock,knocked){
+ const person=people[i],atlas=art.cast,mid=[81,217,349,483,620][i]*1983/700,land=fearLandmarks[i];
+ const wave=Math.sin(clock*20+i*1.7),scale=.52*person.scale,
+ recoil=(knocked?6:2)+Math.sin(clock*5+i)*2;
+ ellipse(g,x,y+7,49*scale,9,'#061b2b70');
+ g.save();g.translate(x+wave*3,y-Math.abs(wave)*recoil);g.rotate(Math.sin(clock*13+i)*.025);g.scale(scale,scale);
+ if(atlas?.naturalWidth){
+  // The actual original front-view artwork.
+  g.drawImage(atlas,mid-108,0,216,395,-108,-395,216,395);
+  for(let k=0;k<2;k++){
+   const [ex,ey]=land.eyes[k],ax=ex-mid,ay=ey-395;
+   ellipse(g,ax,ay,8.4,10.6,'#fff6df','#44332e',1.8);
+   ellipse(g,ax+Math.sin(clock*4+i)*1.5,ay+1,3.8,5.2,'#273b42');
+   ellipse(g,ax+1,ay-2,1.3,1.9,'#fff');
+   line(g,[[ax-9,ay-16],[ax,ay-20],[ax+9,ay-15]],person.hair,3.3);
+   if(i===0||i===2)ellipse(g,ax,ay,13,13,null,'#40362e',2.4)
+  }
+  const [mx,my]=land.mouth,open=7+Math.abs(Math.sin(clock*9+i))*5;
+  ellipse(g,mx-mid,my-395,12,open,'#623b32','#4b322b',2);
+  ellipse(g,mx-mid,my-393+open*.46,6,3,'#d98978');
+  // A pale flash like a cold sweat on each cheek.
+  for(const side of [-1,1])line(g,[[mx-mid+side*24,my-403],[mx-mid+side*26,my-397]],'#fbe5be',1.7)
+ }else drawPerson(g,{...person},0,0,2.1,0,false);
+ // Cartoon sweat drops drip at different rates; the silhouette shivers.
+ for(let j=0;j<3;j++){
+  const age=(clock*(1.0+j*.13)+i*.23+j*.31)%1,side=j%2?1:-1;
+  g.save();g.globalAlpha=1-age*.66;
+  const dx=side*(70+age*18),dy=-348+age*76;
+  poly(g,[[dx,dy-15],[dx-7,dy],[dx-5,dy+7],[dx+3,dy+9],[dx+8,dy+2]],'#a6e3ec','#2d6276',1.8);
+  g.restore()
+ }
+ for(let j=0;j<3;j++){const v=wave*3+j*13;line(g,[[-104-v,-244+j*35],[-112-v,-234+j*35],[-104-v,-224+j*35]],'#ffe0a2',2.3)}
+ if(knocked){for(let j=0;j<3;j++){let a=clock*3+j*2*Math.PI/3,xx=Math.cos(a)*51,yy=-400+Math.sin(a)*8;txt(g,'✦',xx,yy,27,'#f9d56d',900,'center')}}
+ g.restore()
+}
+function drawBossRoster(g,q,clock){
+ g.clearRect(0,0,960,500);
+ if(art.hall?.naturalWidth)g.drawImage(art.hall,0,0,960,500);
+ g.fillStyle='#102d3ce6';g.fillRect(0,0,960,500);
+ // The victorious ATM looms behind the huddle, steam escaping from its vents.
+ g.save();g.globalAlpha=.20;g.translate(660,95);g.scale(.68,.68);
+ drawArcadeATM(g,{...q.duel,b:{...q.duel.b,x:220}},clock);g.restore();
+ round(g,170,15,620,72,8,'#172a38f2','#e1b467',3);
+ txt(g,'KDO SE ODVÁŽÍ?',480,47,30,'#ffe7ae',950,'center');
+ txt(g,'Bankomat vyhrál kolo '+q.round+' · rodina se hlásí… nikdo.',480,72,15,'#edcfa2',700,'center');
+ for(let i=0;i<5;i++){
+  const x=96+i*192,person=people[i],last=i===q.person;
+  const focused=q.panel.querySelector('[data-fighter="'+i+'"]')===document.activeElement;
+  round(g,x-88,101,176,383,10,last?'#6a413d90':'#243e4cb0',focused?'#ffdd8e':last?'#c16f54':'#6e8784',focused?4:2);
+  // Raised speech bubbles show evasive jokes; after a few seconds everyone
+  // has a second excuse for not wanting to fight.
+  const quote=bossFearQuotes[i][Math.floor(clock/3)%2],words=quote.split(' '),rows=[];let row='';
+  for(const word of words){if((row+' '+word).trim().length>20&&row){rows.push(row);row=word}else row=(row+' '+word).trim()}if(row)rows.push(row);
+  round(g,x-78,112,156,58,8,'#f9e9c9','#ad8459',2);
+  poly(g,[[x-9,169],[x+5,169],[x-3,181]],'#f9e9c9','#ad8459',1.5);
+  for(let j=0;j<rows.length;j++)txt(g,rows[j],x,139+(j-(rows.length-1)/2)*17,13,'#273e46',800,'center');
+  const bottom=416;
+  drawFrightenedTraveller(g,i,x,bottom,clock,last);
+  // Fixed card caption rather than an extra UI overlay.
+  round(g,x-76,431,152,42,6,last?'#854637':'#173647','#d3ac6b',1.5);
+  txt(g,(i+1)+' · '+person.name,x,449,18,'#fff0c8',900,'center');
+  txt(g,last?'ODMÍTNUTÝ VÝBĚR':q.losses.includes(i)?'JIŽ PORAŽEN':'VYBER BOJOVNÍKA',x,465,9,'#f3c58e',800,'center');
+ }
+}
 function drawAtmBoss(now){
  const q=atmBoss;if(!q)return;
  if(q.session!==S||S.stage!==2||!q.panel.isConnected){stopAtmBoss();return}
@@ -232,6 +347,7 @@ function drawAtmBoss(now){
  if($('#scenes').open){bossClear()}else if(!q.paused)atmTick(q.duel,dt);
  karateAudio.frame();bossControls();
  const d=q.duel,p=d.p,b=d.b,g=q.panel.querySelector('canvas').getContext('2d'),clock=d.phase==='intro'?now/1000:d.total,w=960,h=500;
+ if(atmRosterReady(d)){drawBossRoster(g,q,d.time);return}
  g.clearRect(0,0,w,h);g.fillStyle='#e2c89b';g.fillRect(0,0,w,h);
  if(art.hall?.naturalWidth){g.drawImage(art.hall,0,0,w,h);g.fillStyle='#243f45aa';g.fillRect(0,0,w,115)}
  const floor=ATM_ARENA.floor;
@@ -242,7 +358,7 @@ function drawAtmBoss(now){
  for(const y of [404,436,477])line(g,[[-10,y],[970,y]],'#6f58458a',1.4);
  line(g,[[-10,floor+20],[970,floor+20]],'#ecce91',2);
  round(g,48,137,123,50,6,'#173b4cd9','#d9be82',2);txt(g,'到着ロビー',109,158,17,'#ffe8b5',900,'center');txt(g,'NARITA · ARRIVAL',109,176,10,'#bcd3ca',750,'center');
- for(let i=0,j=0;i<5;i++){if(i===q.person)continue;const x=390+j++*55,person=people[i],cheer=p.combo>=2||d.phase==='won';drawPerson(g,person,x,380-(cheer?Math.abs(Math.sin(clock*10+i))*11:0),person.scale*.60,0,false)}
+ for(let i=0,j=0;i<5;i++){if(i===q.person)continue;const x=390+j++*55,person=people[i],cheer=p.combo>=2||d.phase==='won';drawPerson(g,person,x+(d.phase==='lost'?Math.sin(clock*22+i)*4:0),380-(cheer?Math.abs(Math.sin(clock*10+i))*11:d.phase==='lost'?Math.abs(Math.sin(clock*14+i))*5:0),person.scale*.60,0,false)}
  for(let i=0;i<6;i++){const x=310+i*65;line(g,[[x,354],[x,391]],'#6c6050',5);ellipse(g,x,353,6,6,'#cabb95','#6b6053',1.5);if(i<5)line(g,[[x+5,361],[x+60,361]],'#b55c48',3)}
  if(d.b.enraged){g.save();g.globalAlpha=.20;for(let i=0;i<18;i++){let a=i*Math.PI/9+clock*.12;line(g,[[b.x+Math.cos(a)*110,290+Math.sin(a)*100],[b.x+Math.cos(a)*530,290+Math.sin(a)*420]],'#b83a2e',i%3?5:12)}g.restore()}
  for(const o of d.projectiles)drawBossProjectile(g,o,clock);
@@ -269,7 +385,7 @@ function drawAtmBoss(now){
  txt(g,'KIAI · '+Math.floor(p.meter)+'%',149,477,14,p.meter>=60?'#1e2d38':'#fff3d4',900,'center');
  if(p.combo>=2&&p.comboTime>0)txt(g,p.combo+'× KOMBO',940,478,21,'#ffe0a3',950,'right');
  if(d.remarkTime>0&&d.phase==='fight')txt(g,d.remark,480,111,19,'#ffecb3',950,'center');
- if(d.phase==='intro')bossBanner(g,'BANKOMAT vs. '+people[q.person].name.toUpperCase(),'„'+q.choice+'“?!  •  '+(q.person===1?'Rychlé nohy.':'Silnější zásahy.'),105);
+ if(d.phase==='intro')bossBanner(g,'BANKOMAT vs. '+people[q.person].name.toUpperCase(),'„'+q.choice+'“?!  •  '+d.profile.tag,105);
  else if(d.phase==='won')bossBanner(g,'勝利!  JENY ZACHRÁNĚNY','„SUMIMASEN! Už nikdy nepřevádím milion!“',125);
  else if(d.phase==='lost')bossBanner(g,'BANKOMAT VÍTĚZÍ',d.remaining<=0?'Čas vypršel.':'„Váš výběr byl rozhodně zamítnut.“',125);
  else if(q.paused)bossBanner(g,'PAUZA','Pokračuj klávesou P nebo Enter.',125);

@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
-const {ATM_ARENA,ATM_STRIKES,newAtmDuel,atmStart,atmPress,atmRelease,atmClear,atmTick}=require('../dist/atm-boss-model.js');
+const {ATM_ARENA,ATM_STRIKES,ATM_FIGHTERS,newAtmDuel,atmRosterReady,atmRematch,atmStart,atmPress,atmRelease,atmClear,atmTick}=require('../dist/atm-boss-model.js');
 const advance=(d,s)=>{while(s>1e-8){const k=Math.min(s,1/60);atmTick(d,k);s-=k}};
 const tap=(d,key)=>{atmPress(d,key);atmRelease(d,key)};
 const hold=(d,key,on)=>on?atmPress(d,key):atmRelease(d,key);
@@ -53,9 +53,23 @@ for(let seed=1;seed<=30;seed++){
  if(simulate(seed,1,'spamkick').phase==='won')kick++;
  if(simulate(seed,2,'smart').phase==='won')tomas++;
 }
-assert(smart>=24&&tomas>=24);assert(punch<=15&&kick<=15,'Button mashing should be much less reliable');
+assert(smart>=24&&tomas>=24);
+const allWins=[0,smart,tomas,0,0];
+for(const person of [0,3,4])for(let seed=1;seed<=30;seed++)if(simulate(seed,person,'smart').phase==='won')allWins[person]++;
+assert(allWins.every(n=>n>=24),'Every selectable fighter is playable');
+console.log('Tactical wins for all five:',allWins);assert(punch<=15&&kick<=15,'Button mashing should be much less reliable');
 d=newAtmDuel(1);atmStart(d);advance(d,35);assert.equal(d.phase,'lost');assert.equal(d.p.hp,0);
 d=newAtmDuel(1);atmStart(d);d.remaining=.1;advance(d,.2);assert.equal(d.phase,'lost');assert.equal(d.remaining,0);
+// The defeat screen only unlocks after the defeat beat. Every new fighter
+// begins a fair fresh round; no damage, power or queued input carries over.
+d=newAtmDuel(1,1);atmStart(d);assert(!atmRematch(d,3,2));d.remaining=.1;advance(d,.2);
+assert(!atmRosterReady(d));assert(!atmRematch(d,4,2));advance(d,1.3);assert(atmRosterReady(d));
+for(let person=0;person<5;person++){
+ const fresh=atmRematch(d,person,2);assert.equal(fresh.person,person);assert.equal(fresh.profile,ATM_FIGHTERS[person]);
+ assert.equal(fresh.phase,'intro');assert.equal(fresh.p.hp,100);assert.equal(fresh.b.hp,215);assert.equal(fresh.p.meter,0);assert.equal(fresh.remaining,65);assert.equal(fresh.queue.length,0);
+}
+assert.equal(atmRematch(d,5,2),null);assert.equal(atmRematch(d,-1,2),null);
+assert.equal(atmRematch(d,'1',2),null);
 // Regression: run actual menu, gag selection, comic lifecycle and completion callbacks.
 const game=fs.readFileSync('dist/game.js','utf8'),comedy=fs.readFileSync('dist/comedy.js','utf8');
 let options=[],title='',bosses=[],panels=[],money=[],closed=0;

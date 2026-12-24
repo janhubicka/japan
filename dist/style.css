@@ -195,3 +195,14 @@ body.cover{background:#102b3c}
 @media(max-width:680px){.boss-panel canvas{max-height:52dvh}.boss-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.boss-actions button{min-height:40px}.boss-actions button:nth-child(5){margin-left:0}.boss-actions kbd{display:inline;font-size:10px}.boss-panel .boss-instruct{font-size:12px}}
 #modal:has(.boss-panel){padding:6px;align-items:center}
 @media(min-width:741px){.boss-panel canvas{max-height:min(50dvh,470px)}}
+
+/* Defeat: pick the next family member, with the whole huddle in the arena. */
+.boss-actions[hidden],.boss-roster[hidden]{display:none}
+.boss-roster{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;padding:3px 10px 4px}
+.boss-roster button{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;min-height:60px;padding:6px 5px;background:#244957;color:#fff0c4;border:2px solid #6b8a85;border-radius:6px;font-weight:850;font-size:clamp(14px,2vw,18px);cursor:pointer;box-shadow:0 3px 0 #071c28}
+.boss-roster button:hover,.boss-roster button:focus-visible{background:#386b68;border-color:#ffe0a1;outline:2px solid #f6d692;outline-offset:1px}
+.boss-roster button.last-fighter{background:#613d37;border-color:#b56e55}
+.boss-roster button small{font-size:clamp(11px,1.3vw,13px);line-height:1.15;font-weight:650;color:#e3d1a7;text-align:center}
+.boss-roster button kbd{font-size:11px;border:1px solid currentColor;border-radius:3px;padding:0 4px;color:#edcf98}
+@media(max-width:680px){.boss-roster{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:3px 6px}.boss-roster button{min-height:46px;font-size:13px}.boss-roster button small{font-size:10px}.boss-roster button kbd{font-size:10px}}
+.boss-panel.roster-active canvas{cursor:pointer;touch-action:manipulation}

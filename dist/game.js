@@ -230,6 +230,10 @@ function drawPerson(g,p,x,y,scale=p.scale,step=0,selected=false,portrait=false){
  else if(p.style==='tomas'){ellipse(g,-19,-156,7,10,p.hair);ellipse(g,20,-154,6,9,p.hair);line(g,[[-10,-166],[4,-169],[14,-164]],'#fbe1b9',2)}
  ellipse(g,-11,-140,3.8,5.2,C.ink);ellipse(g,11,-140,3.8,5.2,C.ink);ellipse(g,-12,-141,1,1.3,'#fff');ellipse(g,10,-141,1,1.3,'#fff');
  if(p.style==='honza'||p.style==='tomas'){round(g,-21,-150,18,18,5,null,C.ink,2.4);round(g,3,-150,18,18,5,null,C.ink,2.4);line(g,[[-3,-142],[3,-142]],C.ink,2);}
+ if(p.style==='honza'){
+  poly(g,[[-24,-132],[-18,-132],[-12,-120],[-7,-124],[0,-121],[7,-124],[12,-120],[18,-132],[24,-132],[21,-117],[10,-108],[-1,-106],[-13,-109],[-21,-118]],p.hair,'#47342a',1.6);
+  line(g,[[-12,-125],[-6,-127],[0,-125],[7,-127],[12,-125]],p.hair,3.5);
+ }
  line(g,[[0,-138],[-2,-130],[3,-130]],'#b77c67',2);g.beginPath();g.moveTo(-8,-121);g.quadraticCurveTo(0,-115,8,-122);g.strokeStyle='#8c5549';g.lineWidth=2.2;g.stroke();
  ellipse(g,-18,-128,5,3,'#e69682a3');ellipse(g,18,-128,5,3,'#e69682a3');
  if(selected&&!portrait){poly(g,[[-9,-200],[9,-200],[0,-185]],'#ffca64',C.ink,2);ellipse(g,0,5,41,12,null,'#ffb83d',3)}

@@ -2,8 +2,11 @@
 // An original spatial arcade fighter. Model is independent of DOM and rendering.
 const ATM_ARENA={left:54,right:906,floor:422,limit:65};
 const ATM_FIGHTERS={
-  1:{name:'Eva',speed:288,jump:600,damage:1},
-  2:{name:'Tomáš',speed:245,jump:565,damage:1.16}
+  0:{name:'Honza',speed:269,jump:590,damage:1.07,reach:1,energy:1.15,tag:'Vyvážený boj · rychlé Kiai'},
+  1:{name:'Eva',speed:288,jump:600,damage:1,reach:1,energy:1,tag:'Rychlé nohy'},
+  2:{name:'Tomáš',speed:245,jump:565,damage:1.16,reach:1,energy:1,tag:'Silnější zásahy'},
+  3:{name:'Hugo',speed:314,jump:635,damage:.96,reach:.96,energy:1.15,tag:'Rychlý skok a úhyb'},
+  4:{name:'Ema',speed:330,jump:655,damage:.91,reach:.91,energy:1.48,tag:'Hbitost · Kiai expertka'}
 };
 const ATM_STRIKES={
  punch:{name:'ÚDER',wind:.10,live:.13,end:.17,reach:147,damage:9,push:105,meter:12},
@@ -27,6 +30,9 @@ function newAtmDuel(seed=1,person=1){
  held:{},queue:[],projectiles:[],effects:[],audioEvents:[],event:0,lastEvent:null,hitstop:0,shake:0,remark:'BANKOMAT SE ROZČÍLIL!',remarkTime:3
  }
 }
+const ATM_ROSTER_DELAY=1.1;
+function atmRosterReady(d){return d.phase==='lost'&&d.time>=ATM_ROSTER_DELAY}
+function atmRematch(d,person,seed){return atmRosterReady(d)&&Number.isInteger(person)&&Object.hasOwn(ATM_FIGHTERS,person)?newAtmDuel(seed,person):null}
 function atmRand(d){d.seed=(Math.imul(d.seed,1664525)+1013904223)|0;return (d.seed>>>0)/4294967296}
 function atmStart(d){if(d.phase!=='intro')return false;d.phase='fight';d.time=0;d.remark='DO BOJE!';d.remarkTime=1.35;return true}
 function atmPress(d,key){
@@ -50,7 +56,7 @@ function atmAttackPlayer(d,kind){
 }
 function atmPlayerHit(d,a,m){
  const {p,b}=d,dir=a.face,dist=(b.x-p.x)*dir;
- if(dist<0||dist>m.reach||p.y>174)return false;
+ if(dist<0||dist>m.reach*d.profile.reach||p.y>174)return false;
  a.spent=true;
  let damage=m.damage*d.profile.damage;
  if(b.guard&&a.kind===b.guardKind){damage=2;atmSound(d,'block');atmEvent(d,'block',b.x-dir*65,ATM_ARENA.floor-110,'KRYT!');p.meter=Math.min(100,p.meter+5);b.knock=dir*48;b.wait=Math.max(b.wait,.40)}
@@ -63,7 +69,7 @@ function atmPlayerHit(d,a,m){
   b.repeat=b.lastHit===a.kind?b.repeat+1:1;b.lastHit=a.kind;
   if(b.repeat>=2&&a.kind!=='special'&&!b.attack){b.guard=true;b.guardKind=a.kind;b.wait=.72;b.repeat=0}
   p.combo=p.comboTime>0?p.combo+1:1;p.comboTime=1.16;
-  p.meter=Math.min(100,p.meter+m.meter);d.hitstop=a.kind==='special'?.075:.045;
+  p.meter=Math.min(100,p.meter+m.meter*d.profile.energy);d.hitstop=a.kind==='special'?.075:.045;
   atmSound(d,a.kind);atmEvent(d,a.kind==='special'?'special':'hit',b.x-dir*63,ATM_ARENA.floor-(a.kind==='kick'?72:135),p.combo>1?p.combo+'× KOMBO!':a.kind==='special'?'KIAI!':a.kind==='kick'?'PRÁSK!':'BUM!');
  }
  b.hp=Math.max(0,b.hp-damage);
@@ -76,7 +82,7 @@ function atmHurt(d,damage,dir,push,low=false){
  const blocks=p.guard&&p.face===-dir;
  p.hp=Math.max(0,p.hp-(blocks?Math.max(1,Math.round(damage*.17)):damage));
  p.knock=dir*push*(blocks?.53:1);p.stun=blocks?.13:.34;p.flash=blocks?.13:.37;p.attack=null;
- p.meter=Math.min(100,p.meter+(blocks?15:9));
+ p.meter=Math.min(100,p.meter+(blocks?15:9)*d.profile.energy);
  if(!blocks){p.vy=p.y>0?Math.max(p.vy,100):0;p.combo=0;p.comboTime=0;d.hitstop=.045}
  atmSound(d,blocks?'block':push>=300?'kick':'punch');atmEvent(d,blocks?'block':'hit',p.x,p.y?ATM_ARENA.floor-p.y-80:ATM_ARENA.floor-90,blocks?'KRYT!':'AU!');
  if(p.hp<=0)atmEnd(d,'lost');
@@ -178,4 +184,4 @@ function atmTick(d,dt){
  d.accum+=Math.max(0,Math.min(.15,dt));
  while(d.accum>=1/60){d.accum-=1/60;atmStep(d,1/60)}
 }
-if(typeof module!=='undefined')module.exports={ATM_ARENA,ATM_FIGHTERS,ATM_STRIKES,ATM_ATTACKS,newAtmDuel,atmStart,atmPress,atmRelease,atmClear,atmTick}
+if(typeof module!=='undefined')module.exports={ATM_ARENA,ATM_FIGHTERS,ATM_STRIKES,ATM_ATTACKS,newAtmDuel,atmRosterReady,atmRematch,atmStart,atmPress,atmRelease,atmClear,atmTick}

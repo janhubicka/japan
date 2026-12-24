@@ -169,17 +169,23 @@ The cash is credited once after the friendly dispensing animation. A wrong
 choice first explains its Japanese meaning and plays the original comic gag,
 then the machine throws a tantrum and launches a real-time side-view duel.
 Skipping the comic still starts that duel, and resetting cancels it. Eva is
-faster, Tomáš deals more damage. **A/D** or arrow keys move, **W/Up** jumps,
+faster, Tomáš deals more damage. After the first defeat the frightened family
+selects the next fighter: Honza is balanced, Hugo is a nimble jumper, and
+Ema charges Kiai especially quickly. All five can fight (including a rematch
+with the defeated fighter); each round starts afresh. **A/D** or arrow keys move, **W/Up** jumps,
 **S/Down** crouches, **J** punches, **K** kicks, **L/Space** holds guard,
 and **I** activates a charged Kiai special. **P/Esc** pauses and **Enter**
-starts or retries. Hold the movement or guard keys and press attack keys
+starts the selected round. After a loss, click a portrait button or press
+**1–5** to choose the next fighter. Hold the movement or guard keys and press attack keys
 to strike; the same controls work with touch. Attack at close range, jump
 over coins, crouch under receipts, and block charges. The ATM can learn
 to guard repeated attacks, so vary punches and kicks; build energy by
 landing hits or blocking, then use a special attack. Below 45% HP the ATM
 becomes enraged and attacks faster, visibly steaming, shouting and stomping. Win by exhausting its health before
-65 seconds expire. Defeat allows a retry; winning returns to the original
-ATM menu without awarding money. Suica and passport scenes are unchanged.
+65 seconds expire. After a short defeat animation, everyone trembles,
+complains and sweats in an animated roster. Winning returns to the original
+ATM customer (Eva or Tomáš) and menu without awarding money; only that
+customer can withdraw the cash. Suica and passport scenes are unchanged.
 The boss has its own generated arcade-karate soundtrack and ten recorded
 sound cues: punch, kick, block, movement, charge, coins, receipt, Kiai, rage
 and surrender. The existing sound switch enables both music and effects.
