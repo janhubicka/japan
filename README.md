@@ -162,18 +162,23 @@ Run `node tests/rail.cjs` to verify zero-conflict routes, wrong-switch and
 occupied-block failures. `node tests/music.cjs` checks the background-music
 mute/resume behavior with a mocked audio clock.
 
-## Angry ATM: karate boss
+## Angry ATM: Bitva o jeny (arcade fighter)
 
-Every incorrect ATM menu choice or amount triggers the fictional animated
-ATM duel instead of the usual error cutaway. Eva or Tomáš (whoever is using
-the ATM) must withstand five rounds of cartoon attacks. Wait until the timing
-bar turns green (TEĎ), then choose **A** (dodge) or **S** (block), followed
-by **J** (punch) or **K** (kick) when the vulnerable spot opens. The mobile
-buttons provide the same controls. Mistimed or wrong actions cost stamina,
-and losing allows a rematch. Winning returns to the original ATM prompt
-without awarding cash, so the normal correct withdrawal remains necessary.
-The Suica and passport comedy scenes are unchanged. Type `egg`, then choose
-**Bankomat · finální boss** to test the scene directly.
+Each wrong ATM choice launches a proper real-time side-view duel. Eva is
+faster, Tomáš deals more damage. **A/D** or arrow keys move, **W/Up** jumps,
+**S/Down** crouches, **J** punches, **K** kicks, **L/Space** holds guard,
+and **I** activates a charged Kiai special. **P/Esc** pauses and **Enter**
+starts or retries. Hold the movement or guard keys and press attack keys
+to strike; the same controls work with touch. Attack at close range, jump
+over coins, crouch under receipts, and block charges. The ATM can learn
+to guard repeated attacks, so vary punches and kicks; build energy by
+landing hits or blocking, then use a special attack. Below 45% HP the ATM
+becomes enraged and attacks faster. Win by exhausting its health before
+65 seconds expire. Defeat allows a retry; winning returns to the original
+ATM menu without awarding money. Suica and passport scenes are unchanged.
+Type `egg`, then choose **Bankomat · finální boss** to test the scene.
 
-Run `node tests/atm-boss.cjs` for duel timing, winning and losing,
-and ATM menu/purchase regression tests.
+Run `node tests/atm-boss.cjs` to validate spatial combat, defense, AI and
+the real ATM menu. The tests simulate tactical play and button-mashing
+over 30 deterministic seeds for each fighter and assert that variety and
+defense make a real difference.

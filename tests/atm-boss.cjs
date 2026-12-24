@@ -1,22 +1,61 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
-const {ATM_BOSS_HP,ATM_MOVES,newAtmDuel,atmStart,atmReady,atmExpected,atmMove,atmTick}=require('../dist/atm-boss-model.js');
-const advance=(d,s)=>{while(s>1e-8){const k=Math.min(s,.05);atmTick(d,k);s-=k}};
-for(let seed=0;seed<32;seed++){
- const d=newAtmDuel(seed);assert.equal(d.phase,'intro');atmStart(d);
- for(let i=0;i<ATM_BOSS_HP;i++){
-  assert.equal(d.phase,'warning');assert(!atmReady(d));const guard=atmExpected(d);
-  advance(d,d.duration*.55);assert(atmReady(d));assert(atmMove(d,guard));assert.equal(d.phase,'counter');
-  const strike=atmExpected(d);advance(d,.18);assert(atmReady(d));assert(atmMove(d,strike));
-  if(i<ATM_BOSS_HP-1)advance(d,.75);
- }
- assert.equal(d.phase,'won');assert.equal(d.hits,ATM_BOSS_HP);assert.equal(d.stamina,3)
+const {ATM_ARENA,ATM_STRIKES,newAtmDuel,atmStart,atmPress,atmRelease,atmClear,atmTick}=require('../dist/atm-boss-model.js');
+const advance=(d,s)=>{while(s>1e-8){const k=Math.min(s,1/60);atmTick(d,k);s-=k}};
+const tap=(d,key)=>{atmPress(d,key);atmRelease(d,key)};
+const hold=(d,key,on)=>on?atmPress(d,key):atmRelease(d,key);
+let d=newAtmDuel(1);assert.equal(d.phase,'intro');atmStart(d);
+const origin=d.p.x;atmPress(d,'right');advance(d,.3);assert(d.p.x>origin+60,'Held right moves continuously');
+atmRelease(d,'right');const stopped=d.p.x;advance(d,.15);assert.equal(d.p.x,stopped,'Releasing stops movement');
+tap(d,'jump');advance(d,.23);assert(d.p.y>75);advance(d,.9);assert.equal(d.p.y,0);
+atmPress(d,'down');advance(d,.1);assert(d.p.crouch);atmRelease(d,'down');atmClear(d);assert(!Object.keys(d.held).length);
+// Spatial attacks: no damage from across the arena, but a close strike lands.
+d=newAtmDuel(1);atmStart(d);d.b.wait=10;tap(d,'punch');advance(d,.35);assert.equal(d.b.hp,d.b.max);
+d.p.x=d.b.x-120;tap(d,'kick');advance(d,.35);assert(d.b.hp<d.b.max);assert(d.p.meter>0);
+// Special costs meter and damages more than a normal strike.
+d=newAtmDuel(1);atmStart(d);d.b.wait=10;d.p.x=d.b.x-200;d.p.meter=70;tap(d,'special');advance(d,.42);assert.equal(d.p.meter,10);assert(d.b.hp<=d.b.max-ATM_STRIKES.special.damage);
+// Crouch avoids high receipts, jump clears low coins; holding guard reduces a hit.
+for(const [kind,action] of [['receipt','down'],['coins','jump'],['receipt','guard']]){
+ d=newAtmDuel(1);atmStart(d);d.b.wait=10;
+ if(action==='jump'){tap(d,'jump');advance(d,.2)}else atmPress(d,action);
+ d.projectiles.push({kind,x:d.p.x+70,y:kind==='coins'?25:135,v:-380,life:2,damage:13});advance(d,.22);
+ assert(action==='guard'?d.p.hp>87&&d.p.hp<100:d.p.hp===100,action);
 }
-let d=newAtmDuel(1);atmStart(d);assert(!atmMove(d,atmExpected(d)),'Premature attack must fail');assert.equal(d.stamina,2);
-advance(d,.75);advance(d,d.duration+.1);assert.equal(d.stamina,1,'Missed attack costs stamina');
-advance(d,.75);advance(d,d.duration*.55);assert(!atmMove(d,'punch'));assert.equal(d.phase,'lost');assert.equal(d.stamina,0);
-let retry=newAtmDuel(2);atmStart(retry);advance(retry,retry.duration*.55);atmMove(retry,atmExpected(retry));advance(retry,.18);
-assert(!atmMove(retry,atmExpected(retry)==='kick'?'punch':'kick'));assert.equal(retry.stamina,2);
+// A repeat guard must reject a repeated strike but can be broken with another attack.
+d=newAtmDuel(1);atmStart(d);d.b.wait=10;d.p.x=d.b.x-117;d.b.guard=true;d.b.guardKind='punch';
+tap(d,'punch');advance(d,.45);assert.equal(d.b.hp,d.b.max-2);
+d.p.x=d.b.x-117;tap(d,'kick');advance(d,.4);assert(d.b.hp<d.b.max-12);assert(!d.b.guard);
+// The entire real model is played by a reproducible agent based on the visible combat cues.
+function simulate(seed,person,style){
+ const d=newAtmDuel(seed,person);atmStart(d);
+ for(let n=0;n<4500&&d.phase==='fight';n++){
+  const p=d.p,b=d.b,dist=Math.abs(b.x-p.x),dir=b.x>p.x?'right':'left',a=b.attack;
+  const wind=a&&a.t<a.wind,live=a&&a.t>=a.wind&&a.t<a.wind+a.live;
+  const near=a&&((a.kind==='charge'&&dist<310)||(a.kind==='glove'&&dist<215)||(a.kind==='slam'&&dist<250));
+  const proj=d.projectiles.find(o=>Math.abs(o.x-p.x)<145&&Math.sign(o.v)===Math.sign(p.x-o.x));
+  const smart=style==='smart',jump=smart&&(proj?.kind==='coins'||a?.kind==='slam'&&dist<240&&a.t>a.wind-.27||a?.kind==='charge'&&dist<240&&a.t>a.wind-.22),duck=smart&&proj?.kind==='receipt',guard=smart&&near&&!jump&&(live||wind&&a.t>a.wind-.22);
+  hold(d,'guard',guard);hold(d,'down',duck);hold(d,'left',!guard&&!duck&&dist>128&&dir==='left');hold(d,'right',!guard&&!duck&&dist>128&&dir==='right');
+  if(jump&&!p.y&&!p.attack)tap(d,'jump');
+  if(!guard&&!duck&&!p.attack&&p.stun<=0&&dist<(smart&&p.meter>=60?230:187)){
+   if(smart&&p.meter>=60)tap(d,'special');else if(style==='spamkick')tap(d,'kick');else if(style==='spampunch')tap(d,'punch');else if(b.guardKind==='kick'&&dist<147)tap(d,'punch');else if(dist>145||b.guard||b.lastHit==='punch')tap(d,'kick');else tap(d,'punch');
+  }
+  atmTick(d,1/60);
+  assert(p.x>=ATM_ARENA.left&&p.x<=ATM_ARENA.right);
+  assert(b.x>=ATM_ARENA.left&&b.x<=ATM_ARENA.right);
+  assert(p.hp>=0&&p.hp<=100&&b.hp>=0&&b.hp<=b.max);
+ }
+ return d;
+}
+let smart=0,punch=0,kick=0,tomas=0;
+for(let seed=1;seed<=30;seed++){
+ const d=simulate(seed,1,'smart');assert(d.phase!=='fight');if(d.phase==='won'){smart++;assert(d.b.enraged)}
+ if(simulate(seed,1,'spampunch').phase==='won')punch++;
+ if(simulate(seed,1,'spamkick').phase==='won')kick++;
+ if(simulate(seed,2,'smart').phase==='won')tomas++;
+}
+assert(smart>=24&&tomas>=24);assert(punch<=15&&kick<=15,'Button mashing should be much less reliable');
+d=newAtmDuel(1);atmStart(d);advance(d,35);assert.equal(d.phase,'lost');assert.equal(d.p.hp,0);
+d=newAtmDuel(1);atmStart(d);d.remaining=.1;advance(d,.2);assert.equal(d.phase,'lost');assert.equal(d.remaining,0);
 // Regression: actual ATM menu's wrong choice dispatches the boss; correct choice still pays.
 const game=fs.readFileSync('dist/game.js','utf8');
 let options=[],title='',bosses=[],comics=0,money=[],box={
@@ -32,4 +71,5 @@ box.atm();pick('残高照会');assert.equal(bosses.length,1);assert.equal(comics
 pick('お引き出し · ¥');pick('¥ 1 000 000');assert.equal(bosses.length,2);assert.equal(money.length,0);
 pick('¥ 10 000');assert.deepEqual(money,[1]);assert.equal(bosses.length,2);
 box.S.stage=3;title='Suica';box.bad(button('wrong'),'wrong');assert.equal(comics,1);
-console.log('32 successful ATM patterns; early, late, wrong-key, retry/defeat, correct purchase and Suica regression verified.');
+console.log('Arcade model: spatial attacks, movement, jumping, ducking, guard, meter, AI and timeout verified.');
+console.log('30 seeds each: Eva tactical '+smart+'/30, Tomáš tactical '+tomas+'/30, punch-spam '+punch+'/30, kick-spam '+kick+'/30. ATM menu regression passed.');

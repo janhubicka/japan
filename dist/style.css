@@ -177,3 +177,21 @@ body.cover{background:#102b3c}
 .boss-actions kbd{font-size:13px;color:#e3c88e;border:1px solid currentColor;border-radius:4px;padding:2px 6px;margin-right:5px}
 .boss-main{display:block;margin:10px auto 0;background:#b44938;border-color:#71362d;padding:8px 26px;min-width:180px}.boss-main[hidden]{display:none}.boss-main:disabled{opacity:.55}
 @media(max-width:600px){.boss-panel{padding-bottom:8px}.boss-panel .boss-head{padding:7px 10px}.boss-panel canvas{max-height:45dvh}.boss-actions{gap:4px;padding:0 6px}.boss-actions button{font-size:11px}.boss-actions kbd{display:none}.boss-instruct{padding:8px;min-height:38px}}
+/* Spatial arcade arena: two compact banks of controls, full game viewport. */
+.boss-panel{width:min(1040px,100%);background:#173544;color:#fff0c8;border:3px solid #c09b61;border-radius:8px;padding:0 0 8px;box-shadow:0 12px 30px #041019b8}
+.boss-panel .boss-head{padding:5px 13px;border-bottom-width:2px;background:#102d3c}
+.boss-panel canvas{max-height:min(56dvh,500px);background:#c9ab7f}
+.boss-panel .boss-instruct{font-size:clamp(12px,1.5vw,15px);padding:6px 10px;min-height:30px;color:#f6e5bb}
+.boss-actions{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;padding:0 9px}
+.boss-actions button{display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 2px;min-height:37px;touch-action:none;border-color:#587070;box-shadow:0 2px 0 #071c28}
+.boss-actions button:nth-child(5){margin-left:5px;background:#84463a}
+.boss-actions button:nth-child(6){background:#84463a}
+.boss-actions button:nth-child(7){background:#355f64}
+.boss-actions button:nth-child(8){background:#5b5136}
+.boss-actions button.held{background:#e5b66e;color:#172e3b;border-color:#fff1b7;transform:translateY(2px);box-shadow:none}
+.boss-actions button.charged{background:#c89746;color:#172e3b;border-color:#ffe8a3}
+.boss-actions kbd{font-size:12px;padding:2px 4px;margin:0}
+.boss-main{margin:6px auto 0;min-height:36px;padding:6px 22px}
+@media(max-width:680px){.boss-panel canvas{max-height:52dvh}.boss-actions{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.boss-actions button{min-height:40px}.boss-actions button:nth-child(5){margin-left:0}.boss-actions kbd{display:inline;font-size:10px}.boss-panel .boss-instruct{font-size:12px}}
+#modal:has(.boss-panel){padding:6px;align-items:center}
+@media(min-width:741px){.boss-panel canvas{max-height:min(50dvh,470px)}}
