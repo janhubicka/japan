@@ -180,6 +180,13 @@ landing hits or blocking, then use a special attack. Below 45% HP the ATM
 becomes enraged and attacks faster, visibly steaming, shouting and stomping. Win by exhausting its health before
 65 seconds expire. Defeat allows a retry; winning returns to the original
 ATM menu without awarding money. Suica and passport scenes are unchanged.
+The boss has its own generated arcade-karate soundtrack and ten recorded
+sound cues: punch, kick, block, movement, charge, coins, receipt, Kiai, rage
+and surrender. The existing sound switch enables both music and effects.
+The airport soundtrack is suspended in the arena and resumes when the
+player returns to the ATM; pause, mute and the scene-debug menu silence the
+fight. Run `node tests/karate-audio.cjs` to test audio transitions.
+
 Type `egg`, then choose **Bankomat · finální boss** to test the scene.
 
 Run `node tests/atm-boss.cjs` to validate spatial combat, defense, AI and

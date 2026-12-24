@@ -24,7 +24,7 @@ function newAtmDuel(seed=1,person=1){
  phase:'intro',time:0,total:0,remaining:ATM_ARENA.limit,result:null,accum:0,
  p:{x:235,y:0,vy:0,face:1,hp:100,max:100,meter:0,attack:null,stun:0,knock:0,guard:false,crouch:false,walk:0,combo:0,comboTime:0,flash:0},
  b:{x:728,y:0,face:-1,hp:215,max:215,attack:null,stun:0,knock:0,guard:false,walk:0,wait:.75,turn:0,flash:0,enraged:false,guardKind:null,lastHit:null,repeat:0},
- held:{},queue:[],projectiles:[],effects:[],event:0,lastEvent:null,hitstop:0,shake:0,remark:'BANKOMAT SE ROZČÍLIL!',remarkTime:3
+ held:{},queue:[],projectiles:[],effects:[],audioEvents:[],event:0,lastEvent:null,hitstop:0,shake:0,remark:'BANKOMAT SE ROZČÍLIL!',remarkTime:3
  }
 }
 function atmRand(d){d.seed=(Math.imul(d.seed,1664525)+1013904223)|0;return (d.seed>>>0)/4294967296}
@@ -37,7 +37,8 @@ function atmPress(d,key){
 function atmRelease(d,key){delete d.held[key]}
 function atmClear(d){d.held={};d.queue=[]}
 function atmEvent(d,kind,x,y,label){d.effects.push({kind,x,y,label,age:0});d.event++;d.lastEvent={kind,label};d.shake=Math.max(d.shake,kind==='special'?13:kind==='hit'?7:kind==='block'?3:0)}
-function atmEnd(d,result){d.phase=result;d.result=result;d.time=0;atmClear(d);d.p.attack=null;d.b.attack=null;d.p.guard=false;d.b.guard=false;d.p.crouch=false;d.projectiles=[];d.remark=result==='won'?'SUMIMASEN!':'BANKOMAT VÍTĚZÍ!';d.remarkTime=99;atmEvent(d,result,d.b.x,200,d.remark)}
+function atmSound(d,cue){d.audioEvents.push(cue);if(d.audioEvents.length>32)d.audioEvents.shift()}
+function atmEnd(d,result){d.phase=result;d.result=result;d.time=0;atmClear(d);d.p.attack=null;d.b.attack=null;d.p.guard=false;d.b.guard=false;d.p.crouch=false;d.projectiles=[];d.remark=result==='won'?'SUMIMASEN!':'BANKOMAT VÍTĚZÍ!';d.remarkTime=99;atmEvent(d,result,d.b.x,200,d.remark);atmSound(d,result==='won'?'surrender':'rage')}
 function atmAttackPlayer(d,kind){
  const p=d.p,m=ATM_STRIKES[kind];
  if(!m||p.stun>0||p.attack||p.guard)return false;
@@ -45,14 +46,14 @@ function atmAttackPlayer(d,kind){
  if(kind==='special')p.meter-=60;
  if(Math.abs(d.b.x-p.x)>1)p.face=atmSign(d.b.x-p.x);
  p.attack={kind,t:0,spent:false,face:p.face,crouch:p.crouch};p.guard=false;p.crouch=false;
- return true
+ atmSound(d,'whoosh');return true
 }
 function atmPlayerHit(d,a,m){
  const {p,b}=d,dir=a.face,dist=(b.x-p.x)*dir;
  if(dist<0||dist>m.reach||p.y>174)return false;
  a.spent=true;
  let damage=m.damage*d.profile.damage;
- if(b.guard&&a.kind===b.guardKind){damage=2;atmEvent(d,'block',b.x-dir*65,ATM_ARENA.floor-110,'KRYT!');p.meter=Math.min(100,p.meter+5);b.knock=dir*48;b.wait=Math.max(b.wait,.40)}
+ if(b.guard&&a.kind===b.guardKind){damage=2;atmSound(d,'block');atmEvent(d,'block',b.x-dir*65,ATM_ARENA.floor-110,'KRYT!');p.meter=Math.min(100,p.meter+5);b.knock=dir*48;b.wait=Math.max(b.wait,.40)}
  else{
   // Kicking cracks the cash drawer's guard; a committed heavy ATM attack has armor.
   if(b.guard){damage+=3;b.guard=false;b.guardKind=null}
@@ -63,11 +64,11 @@ function atmPlayerHit(d,a,m){
   if(b.repeat>=2&&a.kind!=='special'&&!b.attack){b.guard=true;b.guardKind=a.kind;b.wait=.72;b.repeat=0}
   p.combo=p.comboTime>0?p.combo+1:1;p.comboTime=1.16;
   p.meter=Math.min(100,p.meter+m.meter);d.hitstop=a.kind==='special'?.075:.045;
-  atmEvent(d,a.kind==='special'?'special':'hit',b.x-dir*63,ATM_ARENA.floor-(a.kind==='kick'?72:135),p.combo>1?p.combo+'× KOMBO!':a.kind==='special'?'KIAI!':a.kind==='kick'?'PRÁSK!':'BUM!');
+  atmSound(d,a.kind);atmEvent(d,a.kind==='special'?'special':'hit',b.x-dir*63,ATM_ARENA.floor-(a.kind==='kick'?72:135),p.combo>1?p.combo+'× KOMBO!':a.kind==='special'?'KIAI!':a.kind==='kick'?'PRÁSK!':'BUM!');
  }
  b.hp=Math.max(0,b.hp-damage);
  if(b.hp<=0){atmEnd(d,'won');return true}
- if(!b.enraged&&b.hp<=b.max*.45){b.enraged=true;b.wait=.15;d.remark='ATM: REŽIM BEZ LIMITU!';d.remarkTime=2;atmEvent(d,'rage',b.x,130,'BEZ LIMITU!')}
+ if(!b.enraged&&b.hp<=b.max*.45){b.enraged=true;b.wait=.15;d.remark='ATM: REŽIM BEZ LIMITU!';d.remarkTime=2;atmSound(d,'rage');atmEvent(d,'rage',b.x,130,'BEZ LIMITU!')}
  return true
 }
 function atmHurt(d,damage,dir,push,low=false){
@@ -77,7 +78,7 @@ function atmHurt(d,damage,dir,push,low=false){
  p.knock=dir*push*(blocks?.53:1);p.stun=blocks?.13:.34;p.flash=blocks?.13:.37;p.attack=null;
  p.meter=Math.min(100,p.meter+(blocks?15:9));
  if(!blocks){p.vy=p.y>0?Math.max(p.vy,100):0;p.combo=0;p.comboTime=0;d.hitstop=.045}
- atmEvent(d,blocks?'block':'hit',p.x,p.y?ATM_ARENA.floor-p.y-80:ATM_ARENA.floor-90,blocks?'KRYT!':'AU!');
+ atmSound(d,blocks?'block':push>=300?'kick':'punch');atmEvent(d,blocks?'block':'hit',p.x,p.y?ATM_ARENA.floor-p.y-80:ATM_ARENA.floor-90,blocks?'KRYT!':'AU!');
  if(p.hp<=0)atmEnd(d,'lost');
 }
 function atmBossChoose(d){
@@ -93,10 +94,12 @@ function atmBossChoose(d){
 function atmBossAttack(d,kind){
  const b=d.b,m=ATM_ATTACKS[kind],factor=b.enraged?.79:1;
  b.guard=false;b.guardKind=null;b.attack={kind,t:0,wind:m.wind*factor,live:m.live,end:m.end*factor,spent:false,face:b.face};b.turn++;
+ if(kind==='charge'||kind==='slam')atmSound(d,'charge');
+ else if(kind==='glove')atmSound(d,'whoosh');
 }
 function atmProjectile(d,kind,dir){
  const b=d.b,isCoin=kind==='coins',speed=b.enraged?440:365;
- d.projectiles.push({kind,x:b.x+dir*70,y:isCoin?25:135,v:dir*speed,life:3,damage:ATM_ATTACKS[kind].damage});
+ d.projectiles.push({kind,x:b.x+dir*70,y:isCoin?25:135,v:dir*speed,life:3,damage:ATM_ATTACKS[kind].damage});atmSound(d,kind);
 }
 function atmStep(d,dt){
  d.total+=dt;d.time+=dt;
@@ -114,7 +117,7 @@ function atmStep(d,dt){
  p.crouch=!!d.held.down&&p.y===0&&!p.attack;
  for(const k of d.queue){
   if(k.ttl<=0)continue;
-  if(k.key==='jump'&&p.y===0&&!p.stun&&!p.guard&&!p.attack){p.vy=d.profile.jump;p.y=.01;k.ttl=0;p.crouch=false}
+  if(k.key==='jump'&&p.y===0&&!p.stun&&!p.guard&&!p.attack){p.vy=d.profile.jump;p.y=.01;k.ttl=0;p.crouch=false;atmSound(d,'whoosh')}
   else if(k.key!=='jump'&&atmAttackPlayer(d,k.key))k.ttl=0;
  }
  d.queue=d.queue.filter(k=>(k.ttl-=dt)>0);

@@ -16,10 +16,11 @@ function startAtmBoss(label,msg){
   for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,e=>{if(!atmBoss)return;atmBoss.touch.delete(e.pointerId);bossInputSync()});
   b.onclick=e=>{if(e.detail===0&&atmBoss?.duel.phase==='fight'){atmPress(atmBoss.duel,b.dataset.move);atmRelease(atmBoss.duel,b.dataset.move)}};
  }
+ S.atmFightMusic=true;music.sync();karateAudio.sync();
  panel.querySelector('.boss-main').onclick=bossMain;bossControls(true);panel.querySelector('.boss-main').focus();
 }
 function stopAtmBoss(){
- if(!atmBoss)return;const q=atmBoss;atmBoss=null;atmClear(q.duel);q.panel.remove();if(q.dialog.isConnected)q.dialog.hidden=false
+ if(!atmBoss)return;const q=atmBoss;atmBoss=null;S.atmFightMusic=false;karateAudio.exit();music.sync();atmClear(q.duel);q.panel.remove();if(q.dialog.isConnected)q.dialog.hidden=false
 }
 function bossClear(){if(!atmBoss)return;atmBoss.keys.clear();atmBoss.touch.clear();atmClear(atmBoss.duel)}
 function bossInputSync(){
@@ -29,9 +30,9 @@ function bossInputSync(){
 }
 function bossMain(){
  const q=atmBoss;if(!q)return;const d=q.duel;
- if(q.paused){q.paused=false;q.last=performance.now();bossControls(true);return}
- if(d.phase==='intro'){atmStart(d);q.last=performance.now();bossControls(true);return}
- if(d.phase==='lost'){q.seed+=179;q.duel=newAtmDuel(q.seed,q.person);bossClear();atmStart(q.duel);q.last=performance.now();q.signature='';bossControls(true);return}
+ if(q.paused){q.paused=false;q.last=performance.now();bossControls(true);karateAudio.sync(true);return}
+ if(d.phase==='intro'){atmStart(d);q.last=performance.now();bossControls(true);karateAudio.sync(true);return}
+ if(d.phase==='lost'){q.seed+=179;q.duel=newAtmDuel(q.seed,q.person);bossClear();atmStart(q.duel);q.last=performance.now();q.signature='';bossControls(true);karateAudio.sync(true);return}
  if(d.phase==='won'&&d.time>=.9){
   S.atmBossWins=(S.atmBossWins||0)+1;stopAtmBoss();dialogClose=true;
   const m=$('#modal .msg');if(m)m.textContent='Bankomat se vzdal a hluboce uklonil. Zkuste to znovu – '+q.message;
@@ -44,7 +45,7 @@ function atmBossKey(e){
  const k=e.key.toLowerCase();
  if(k==='enter'){e.preventDefault();if(!e.repeat)bossMain();return true}
  if(k==='p'||k==='escape'){
-  e.preventDefault();if(!e.repeat&&q.duel.phase==='fight'){q.paused=!q.paused;bossClear();bossControls(true)}return true
+  e.preventDefault();if(!e.repeat&&q.duel.phase==='fight'){q.paused=!q.paused;bossClear();bossControls(true);karateAudio.sync()}return true
  }
  if(bossKeys[k]){
   e.preventDefault();if(q.duel.phase==='fight'&&!q.paused){q.keys.add(k);bossInputSync()}return true
@@ -52,8 +53,8 @@ function atmBossKey(e){
  return false
 }
 window.addEventListener('keyup',e=>{if(!atmBoss)return;const k=e.key.toLowerCase();if(bossKeys[k]){e.preventDefault();atmBoss.keys.delete(k);bossInputSync()}});
-window.addEventListener('blur',()=>{if(atmBoss?.duel.phase==='fight'){atmBoss.paused=true;bossClear();bossControls(true)}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&atmBoss?.duel.phase==='fight'){atmBoss.paused=true;bossClear();bossControls(true)}});
+window.addEventListener('blur',()=>{if(atmBoss?.duel.phase==='fight'){atmBoss.paused=true;bossClear();bossControls(true);karateAudio.sync()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&atmBoss?.duel.phase==='fight'){atmBoss.paused=true;bossClear();bossControls(true);karateAudio.sync()}});
 function bossControls(force=false){
  const q=atmBoss;if(!q)return;const d=q.duel,p=d.p,ready=p.meter>=60;
  const sig=[d.phase,q.paused,ready,d.b.enraged,d.phase==='won'&&d.time>=.9].join('|');
@@ -229,7 +230,7 @@ function drawAtmBoss(now){
  if(q.session!==S||S.stage!==2||!q.panel.isConnected){stopAtmBoss();return}
  const dt=(now-q.last)/1000;q.last=now;
  if($('#scenes').open){bossClear()}else if(!q.paused)atmTick(q.duel,dt);
- bossControls();
+ karateAudio.frame();bossControls();
  const d=q.duel,p=d.p,b=d.b,g=q.panel.querySelector('canvas').getContext('2d'),clock=d.phase==='intro'?now/1000:d.total,w=960,h=500;
  g.clearRect(0,0,w,h);g.fillStyle='#e2c89b';g.fillRect(0,0,w,h);
  if(art.hall?.naturalWidth){g.drawImage(art.hall,0,0,w,h);g.fillStyle='#243f45aa';g.fillRect(0,0,w,115)}

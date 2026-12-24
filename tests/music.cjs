@@ -15,5 +15,8 @@ box.S.rhythmQuiet=true;vm.runInContext('music.sync()',box);assert.equal(gainTarg
 const before=oscillators;box.audio.currentTime=1;pump();assert.equal(oscillators,before);
 box.S.rhythmQuiet=false;vm.runInContext('music.sync()',box);assert.equal(gainTargets.at(-1),.48);
 for(let k=0;k<8;k++){box.audio.currentTime=2+k*.15;pump()}assert(oscillators>before);
+box.S.atmFightMusic=true;vm.runInContext('music.sync()',box);assert.equal(gainTargets.at(-1),0);
+const beforeBoss=oscillators;box.audio.currentTime+=1;pump();assert.equal(oscillators,beforeBoss);
+box.S.atmFightMusic=false;vm.runInContext('music.sync()',box);assert.equal(gainTargets.at(-1),.48);
 for(const mode of ['rail','transfer','night']){box.S.stage=6;box.S.journey={mode};box.audio.currentTime++;pump()}
 console.log('Station music mutes for the entire chime puzzle, then resumes; all travel soundtrack modes schedule successfully.')
