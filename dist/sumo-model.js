@@ -97,129 +97,234 @@ function sumoFoodTick(s,dt){
   s.dishPhase='covered';s.slot=Math.floor(sumoRandom(s)*5);s.dishAge=0;s.wait=sumoRange(s,.53,1.22);s.eatenBy=null;
  }
 }
-function sumoStartFight(s,opponent=s.bouts){
- const o=SUMO_OPPONENTS[opponent];s.opponent=opponent;s.mode='fight';s.phase='ready';s.time=0;s.clock=38;s.note='';s.noteTime=0;s.events=[];s.attempts++;
- s.bodyPower=s.power;s.bodyFX=0;s.bodySign=0;s.stats=sumoFighterStats(s.power);s.fear=sumoFear(s.power,opponent);
- s.p={x:435,v:0,stamina:100,balance:100,attack:null,cool:0,hit:0,guard:false,walk:0,boots:0};
- s.e={x:845,v:0,stamina:100,balance:100,attack:null,cool:1+s.fear*.65,hit:0,guard:false,walk:0,fright:s.fear>.45};
- s.grip=null;s.fall=null;s.finishTechnique=null;s.hugoAt=sumoRange(s,3.8,5.9);s.bootDrop=null;s.bootUsed=0;s.impact=0;s.impactX=640;s.impactKind='palm';s.result=null;s.winner=null;s.referee=0;s.op=o;return s
+const SUMO_RING_RADIUS=378;
+const sumoVec=(a,b)=>{const x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z)||.001;return {x:x/d,z:z/d,d}};
+const sumoRad=a=>Math.hypot(a.x-640,a.z);
+const sumoDot=(a,b)=>a.x*b.x+a.z*b.z;
+function sumoFeet(s,a,b,player){
+ const n=sumoVec(a,b),mass=sumoClamp(((player?sumoBodyWidth(s.power):1.04+s.opponent*.15)-.43)/1.64,0,1);
+ const step=Math.sin(a.walk)*Math.min(1,Math.hypot(a.vx,a.vz)/67)*9,spread=18+mass*15+(a.stance||0)*9,side=13+mass*12;
+ return [-1,1].map((sg,i)=>({x:a.x+n.x*(sg*(spread+step)-7)-n.z*sg*side,z:a.z+n.z*(sg*(spread+step)-7)+n.x*sg*side,front:i===1}))
 }
-function sumoFighterRadius(s,player){return player?38+51*sumoBodyWidth(s.power):85+s.opponent*6}
-function sumoNear(s,extra=0){return Math.abs(s.e.x-s.p.x)<=sumoFighterRadius(s,true)+sumoFighterRadius(s,false)+extra}
+function sumoFootRadius(s,a,b,player){return Math.max(...sumoFeet(s,a,b,player).map(f=>sumoRad(f)))}
+
+function sumoStartFight(s,opponent=s.bouts){
+ const o=SUMO_OPPONENTS[opponent];s.opponent=opponent;s.mode='fight';s.phase='ready';s.time=0;s.clock=55;s.note='';s.noteTime=0;s.events=[];s.attempts++;
+ s.bodyPower=s.power;s.bodyFX=0;s.bodySign=0;s.stats=sumoFighterStats(s.power);s.fear=sumoFear(s.power,opponent);
+ const fighter=(x,z)=>({x,z,vx:0,vz:0,stamina:100,balance:100,attack:null,cool:0,hit:0,guard:false,walk:0,boots:0,drive:false,lean:0,stance:1,open:0,pressure:0,foot:0});
+ s.p=fighter(470,0);s.e=fighter(810,0);s.e.fright=s.fear>.45;
+ s.grip=null;s.fall=null;s.finishTechnique=null;s.hugoAt=sumoRange(s,14,19);s.bootDrop=null;s.bootUsed=0;s.impact=0;s.impactX=640;s.impactKind='drive';s.result=null;s.winner=null;s.referee=0;s.op=o;
+ s.start=sumoRange(s,1.35,2.1);s.tachiai=0;s.falseStart=false;s.driveTime=0;s.guardTime=0;s.clinch=false;s.intent={kind:'approach',time:0,total:0};s.knock=0;s.pulse=0;s.lastPress=false;s.lastHold=false;s.ringOut=null;
+ return s
+}
+function sumoFighterRadius(s,player){return player?43+29*sumoBodyWidth(s.power):79+s.opponent*6}
+function sumoNear(s,extra=0){return sumoVec(s.p,s.e).d<=sumoFighterRadius(s,true)+sumoFighterRadius(s,false)+extra}
+function sumoContactDist(s){return sumoFighterRadius(s,true)+sumoFighterRadius(s,false)-(s.grip?15:0)}
+function sumoCanThrow(s,player=true,resolving=false){
+ const a=player?s.p:s.e,b=player?s.e:s.p,owner=player?'player':'rival';
+ return s.grip?.owner===owner&&s.grip.age>1.25&&s.grip.tension>=(player?.82+s.opponent*.13:.82)&&s.grip.pullLoad>=.38&&s.grip.turnLoad>=.44&&b.balance<=(player?62-s.opponent*8:54)&&a.balance>=40&&(resolving||a.stamina>=18)
+}
+function sumoCanTrip(s,player=true,resolving=false){
+ const a=player?s.p:s.e,b=player?s.e:s.p,owner=player?'player':'rival';
+ return sumoNear(s,20)&&a.balance>37&&(resolving||a.stamina>=14)&&b.balance<(player?(s.grip?.owner==='player'?56-s.opponent*4:48-s.opponent*4):62)&&
+  (s.grip?.owner===owner&&s.grip.tension>.68&&s.grip.turnLoad>.60||b.open>.15||b.drive&&b.balance<52);
+}
 function sumoAttack(s,kind){
- if(s.mode!=='fight'||s.phase!=='play'||s.fall)return;
- const p=s.p,activeGrip=s.grip?.owner==='player';
- if(kind==='grapple'&&activeGrip)kind='throw';
- const cost={palm:10,grapple:13,throw:23,sweep:17}[kind];
- if(cost===undefined||p.attack||p.cool>0||p.stamina<cost||p.guard||p.hit>.18)return;
- const agile=s.stats.technique;
- p.stamina-=cost;p.attack={kind,age:0,wind:({palm:.12,grapple:.25,throw:.28,sweep:.25}[kind])/agile,done:false};
- p.cool=kind==='palm'?(.57-s.stats.bulk*.19):({grapple:.46,throw:.9,sweep:.75}[kind])/agile;
+ if(s.mode!=='fight'||s.phase!=='play'||s.fall||s.ringOut||s.start>0)return;
+ const p=s.p;
+ if(kind==='palm'){p.pulse=.20;return} // compatibility: a short push, not a punch
+ if(kind==='grapple'&&s.grip?.owner==='player')kind='throw';
+ if(p.attack||p.cool>0||p.guard||p.stamina<({grapple:10,throw:18,sweep:14}[kind]??999))return;
+ const speed=s.stats.technique,cost={grapple:10,throw:18,sweep:14}[kind];
+ p.stamina-=cost;p.cool=kind==='grapple'?.65:1.04;p.attack={kind,age:0,wind:({grapple:.30,throw:.45,sweep:.37}[kind])/speed,done:false};
 }
 function sumoBoot(s){
- if(s.mode!=='fight'||s.phase!=='play'||s.fall||!s.bootDrop)return;
- if(Math.abs(s.p.x-s.bootDrop.x)<115&&s.bootDrop.ready){s.p.boots=5;s.bootDrop=null;s.bootUsed++;sumoEvent(s,'boots','Hugo: „KOVOVÉ BOTY! Teď ani krok zpět!“')}
+ if(s.mode!=='fight'||s.phase!=='play'||s.fall||s.ringOut||!s.bootDrop)return;
+ if(Math.hypot(s.p.x-s.bootDrop.x,s.p.z-s.bootDrop.z)<91&&s.bootDrop.ready){s.p.boots=4.2;s.bootDrop=null;s.bootUsed++;sumoEvent(s,'boots','Hugo: „KOVOVÉ BOTY! Teď se zapři!“')}
 }
-function sumoFinish(s,winner){if(s.phase!=='play')return;s.phase='done';s.winner=winner;s.result=winner==='player'?'win':'loss';if(winner==='player')s.bouts=Math.max(s.bouts,s.opponent+1);sumoEvent(s,winner==='player'?'win':'loss',s.finishTechnique?(winner==='player'?'勝ち！ ':'負け！ ')+s.finishTechnique:winner==='player'?'勝ち！ Honza vyhrál!':'負け！ Honza skončil za kruhem!')}
-function sumoBeginFall(s,loser,technique){
- if(s.fall)return;s.finishTechnique=technique;s.fall={loser,age:0,dir:Math.sign((loser==='player'?s.p.x-s.e.x:s.e.x-s.p.x))||1,technique};
- s.grip=null;s.p.v=s.e.v=0;sumoEvent(s,'hit',technique.toUpperCase()+'! Rozhodčí zvedá vějíř!');
+function sumoFinish(s,winner){if(s.phase!=='play')return;s.phase='done';s.winner=winner;s.result=winner==='player'?'win':'loss';if(winner==='player')s.bouts=Math.max(s.bouts,s.opponent+1);sumoEvent(s,winner==='player'?'win':'loss',s.finishTechnique?(winner==='player'?'勝ち！ ':'負け！ ')+s.finishTechnique:winner==='player'?'勝ち！ Honza vyhrál!':'負け！ Honza prohrál!')}
+function sumoBeginFall(s,loser,technique,kind){
+ if(s.fall)return;const a=loser==='player'?s.p:s.e,b=loser==='player'?s.e:s.p,n=sumoVec(b,a);
+ s.finishTechnique=technique;s.fall={loser,age:0,dir:Math.sign(n.x)||1,dx:n.x,dz:n.z,kind,technique,ax:a.x,az:a.z,bx:b.x,bz:b.z};
+ a.vx=a.vz=b.vx=b.vz=0;s.p.attack=s.e.attack=null;s.p.drive=s.e.drive=false;
+ sumoEvent(s,'hit',technique+'! Rozhodčí zvedá vějíř!');
 }
 function sumoGrip(s,owner){
- s.grip={owner,age:0,remaining:owner==='player'?s.stats.gripTime:1.56,escape:0};
- const b=owner==='player'?s.e:s.p;b.balance=Math.max(0,b.balance-19);
- s.impact=.38;s.impactKind='grapple';s.impactX=(s.p.x+s.e.x)/2;
- sumoEvent(s,'hit',owner==='player'?'MAWASHI! Honza drží pás. K = hod, U = podmet!':'Soupeř drží Honzův pás! Krytem se vymaníš.')
+ s.grip={owner,age:0,remaining:4.6+(owner==='player'?s.stats.bulk*.85-s.opponent*.30:0),escape:0,tension:0,pullLoad:0,turnLoad:0,pattern:'',patternAge:0};
+ const b=owner==='player'?s.e:s.p;b.balance=Math.max(0,b.balance-9);
+ sumoEvent(s,'grip',owner==='player'?'MAWASHI! Táhni zpět nebo vykroč do strany.':'Soupeř drží pás! L + krok do strany.')
 }
-function sumoFightTick(s,dt,held){
+function sumoIntent(s,kind,duration){
+ s.intent={kind,time:duration,total:duration};
+ if(kind==='wind')sumoEvent(s,'warn','Soupeř sbírá sílu k náporu!');
+ if(kind==='grip')sumoEvent(s,'warn','Soupeř hledá úchop za mawashi!');
+ if(kind==='trip')sumoEvent(s,'warn','Pozor! Soupeř mění postoj k podmetu.');
+ if(kind==='throw')sumoEvent(s,'warn','Soupeř se snaží otočit těžiště!');
+}
+function sumoFightTick(s,dt,held={}){
  if(s.phase!=='play')return;
- if(s.fall){s.fall.age+=dt;s.impact=Math.max(0,s.impact-dt);if(s.fall.age>=1.05)sumoFinish(s,s.fall.loser==='player'?'rival':'player');return}
- const p=s.p,e=s.e,o=s.op,st=s.stats;s.time+=dt;s.clock=Math.max(0,38-s.time);s.noteTime=Math.max(0,s.noteTime-dt);s.impact=Math.max(0,s.impact-dt);p.boots=Math.max(0,p.boots-dt);
- for(const a of [p,e]){a.cool=Math.max(0,a.cool-dt);a.hit=Math.max(0,a.hit-dt);a.stamina=Math.min(100,a.stamina+dt*(a.guard?8:19));a.balance=Math.min(100,a.balance+dt*(a.hit>0?3:12))}
- p.guard=!!held.guard&&!p.attack&&p.hit<=0;
- const dir=(held.right?1:0)-(held.left?1:0),face=Math.sign(e.x-p.x)||1,near=sumoNear(s,20);
- // A big arcade wrestler gets weight & stability, a slim one has agility.
- const pf=p.guard?.25:p.attack?.32:p.hit>0?.2:1,heldGrip=s.grip?.owner==='rival';
- const target=dir*(p.boots>0?105:st.speed)*(near?.74:1)*pf*(heldGrip?.50:1);
- p.v+=(target-p.v)*Math.min(1,dt*(p.hit>0?2.1:8));
- // Large opponents visibly hesitate; fear grows relative to the rival's rank.
- const fearWindow=(s.time<1.6+s.fear*.7||s.time%5.1<.8+s.fear*.75);
- e.fright=s.fear>.27&&(fearWindow||e.hit>0||s.grip?.owner==='player');
- e.guard=!e.attack&&((e.cool>.15&&e.cool<.46&&near&&s.opponent>0)||e.fright&&near);
- let aiTarget=-face*(near?o.speed*.76:o.speed)*(1-s.fear*.24);
- if(e.fright&&!e.attack&&!s.grip)aiTarget=Math.abs(e.x-640)>280?-face*o.speed*.35:near?face*(25+40*s.fear):-face*o.speed*.29;
- if(s.grip?.owner==='player')aiTarget*=.40;
- if(e.attack)aiTarget=e.attack.done?0:-face*o.speed*.34;
- e.v+=(aiTarget-e.v)*Math.min(1,dt*(e.hit>0?2.1:7));
+ const p=s.p,e=s.e,st=s.stats,op=s.opponent;
+ s.noteTime=Math.max(0,s.noteTime-dt);
+ if(s.ringOut){s.ringOut.age+=dt;if(s.ringOut.age>=.9)sumoFinish(s,s.ringOut.winner);return}
+ if(s.fall){s.fall.age+=dt;if(s.fall.age>=1.32){s.grip=null;sumoFinish(s,s.fall.loser==='player'?'rival':'player')}return}
+ const driveKey=!!held.drive||(p.pulse||0)>0;p.pulse=Math.max(0,(p.pulse||0)-dt);
+ if(s.start>0){
+  if(driveKey&&!s.lastPress&&s.start>.15){s.falseStart=true;p.balance=82;p.stamina=87;sumoEvent(s,'warn','MATTA! Příliš brzy. Počkej na HAKKEYOI!')}
+  s.start=Math.max(0,s.start-dt);s.lastPress=driveKey;
+  if(s.start===0){s.tachiai=1.0;sumoIntent(s,'wind',sumoRange(s,.32,.66));sumoEvent(s,'start','HAKKEYOI! Tači-ai!')}
+  return
+ }
+ s.time+=dt;s.clock=Math.max(0,55-s.time);s.tachiai=Math.max(0,s.tachiai-dt);s.impact=Math.max(0,s.impact-dt);p.boots=Math.max(0,p.boots-dt);
+ const n=sumoVec(p,e),tangent={x:-n.z,z:n.x},contactDist=sumoContactDist(s),near=n.d<contactDist+20;
+ s.clinch=n.d<contactDist+25;
+ let dx=(held.right?1:0)-(held.left?1:0),dz=(held.down?1:0)-(held.up?1:0),dm=Math.hypot(dx,dz)||1;dx/=dm;dz/=dm;
+ const move={x:dx,z:dz},ahead=sumoDot(move,n),side=sumoDot(move,tangent);
+ p.guard=!!held.guard&&!p.attack;p.drive=driveKey&&!p.guard&&!p.attack&&p.stamina>5;
+ s.driveTime=p.drive?Math.min(5,s.driveTime+dt):Math.max(0,s.driveTime-dt*1.6);s.guardTime=p.guard?Math.min(5,s.guardTime+dt):Math.max(0,s.guardTime-dt*1.1);
+ for(const a of [p,e]){a.cool=Math.max(0,a.cool-dt);a.hit=Math.max(0,a.hit-dt);a.open=Math.max(0,a.open-dt)}
+ // The rivals alternate deliberate footwork, commitment and recovery.
+ const intent=s.intent;intent.time-=dt;
+ if(intent.kind==='approach'&&near)sumoIntent(s,op>0&&sumoRandom(s)<.26?'grip':'wind',sumoRange(s,.42,.68)-op*.045);
+ else if(intent.time<=0){
+  const kind=intent.kind;
+  if(kind==='wind')sumoIntent(s,op===2&&s.guardTime>.95&&sumoRandom(s)<.35?'grip':'drive',sumoRange(s,1.05,1.70)+op*.13);
+  else if(kind==='drive') {e.open=.72-op*.13;sumoIntent(s,'recover',.73-op*.10)}
+  else if(kind==='grip'||kind==='trip'||kind==='throw'){
+   e.attack={kind,age:0,wind:.18,done:false};sumoIntent(s,'recover',.62-op*.07);
+  } else if(kind==='brace'){e.open=.48;sumoIntent(s,'wind',.48-op*.055)}
+  else if(kind==='feint'){sumoIntent(s,'grip',.32)}
+  else if(!near)sumoIntent(s,'approach',.35);
+  else if(s.grip?.owner==='rival'&&sumoCanThrow(s,false))sumoIntent(s,'throw',.38-op*.045);
+  else if(s.grip?.owner==='rival'&&p.balance<60&&sumoCanTrip(s,false))sumoIntent(s,'trip',.35-op*.035);
+  else if(s.grip?.owner==='player')sumoIntent(s,e.balance<48?'brace':sumoRandom(s)<.48?'wind':'brace',.55+op*.16);
+  else if(e.stamina<24)sumoIntent(s,'brace',.85);
+  else if(s.driveTime>1.45&&op>0)sumoIntent(s,op===2&&p.balance<65?'trip':'brace',.48);
+  else if((p.guard||s.guardTime>1.2)&&sumoRandom(s)<.77)sumoIntent(s,'grip',.46-op*.05);
+  else {const r=sumoRandom(s);sumoIntent(s,r<.23+op*.06?'grip':r>.84&&op>0?'feint':'wind',.50-op*.06)}
+ }
+ const ai=s.intent,enemyGrip=s.grip?.owner==='rival',ownGrip=s.grip?.owner==='player';
+ e.fright=s.fear>.30&&(s.time<2.1+s.fear*.8||e.open>.2||e.balance<32);
+ e.guard=ai.kind==='brace'||ai.kind==='wind'||ai.kind==='feint';
+ e.drive=ai.kind==='drive'&&e.stamina>4;
+ // In deep contact J sustains a forward pressure; L drops the hips and braces.
+ // An unopposed run into an opponent without J does not exert winning pressure.
+ let pSpeed=st.speed*(p.guard?.50:p.drive?.64:p.attack?.50:1)*(p.boots?.72:1)*(p.balance<35?.76:1);
+ let px=dx*pSpeed,pz=dz*pSpeed;
+ if(p.drive&&Math.abs(dx)+Math.abs(dz)<.1){px=n.x*st.speed*.76;pz=n.z*st.speed*.76}
+ if(p.drive&&ahead<.1&&Math.abs(side)>.2){px+=n.x*st.speed*.23;pz+=n.z*st.speed*.23}
+ // Rival follows in a shallow arc; a committed charge keeps its original heading.
+ if(ai.kind==='drive'&&!ai.heading)ai.heading={x:-n.x,z:-n.z};
+ const heading=ai.heading||{x:-n.x,z:-n.z};
+ let evx=-n.x*(s.op.speed*.83),evz=-n.z*(s.op.speed*.83),orbit=0;
+ if(ai.kind==='drive'){evx=heading.x*s.op.speed*.87;evz=heading.z*s.op.speed*.87}
+ else if(ai.kind==='approach'){orbit=Math.sin(s.time*1.5+op)*(op?43:15)}
+ else if(ai.kind==='recover'){evx=n.x*16;evz=n.z*16;orbit=op?23:0}
+ else if(ai.kind==='feint'){evx=n.x*15;evz=n.z*15;orbit=65*(Math.sin(s.time*2)>0?1:-1)}
+ else{evx=-n.x*20;evz=-n.z*20;orbit=ai.kind==='brace'?18:0}
+ evx+=tangent.x*orbit;evz+=tangent.z*orbit;
+ if(e.fright){evx*=.73;evz*=.73}
+ if(enemyGrip){evx-=n.x*10;evz-=n.z*10}
+ // Both feet remain anchored in a low stance unless the load transfers.
+ const pRate=p.drive?14+st.bulk*3:p.guard?(near&&e.drive?-7:8):15;
+ p.stamina=sumoClamp(p.stamina+dt*(p.drive?-pRate:pRate),0,100);
+ e.stamina=sumoClamp(e.stamina+dt*(e.drive?-13:ai.kind==='brace'?21:12),0,100);
+ const pRecover=p.guard?18:p.drive?2:p.attack?2:10,eRecover=e.guard?(s.grip?.owner==='player'?9:21):e.drive?2:ai.kind==='recover'?9:12;
+ p.balance=sumoClamp(p.balance+dt*pRecover,0,100);e.balance=sumoClamp(e.balance+dt*eRecover,0,100);
+ // Reach is checked against physical feet/hips, not a ranged attack box.
  if(s.grip){
-  const g=s.grip;g.age+=dt;g.remaining-=dt;
-  const heldByRival=g.owner==='rival',victim=heldByRival?p:e;
-  if(heldByRival&&p.guard)g.escape+=dt;else g.escape=Math.max(0,g.escape-dt*.7);
-  const escapeLimit=heldByRival?.36-st.bulk*.13:.50;
-  if(g.remaining<=0||(g.escape>=escapeLimit)||!sumoNear(s,65)){
-   s.grip=null;sumoEvent(s,'warn','Pás je volný!')
-  }else if(g.age>.18){
-   victim.balance=Math.max(0,victim.balance-dt*(heldByRival?13:18+st.bulk*14+(dir===-face?24:0)));
-  }
+  const g=s.grip,b=enemyGrip?p:e,a=enemyGrip?e:p;g.age+=dt;g.remaining-=dt;
+  const tug=ownGrip?Math.max(0,-ahead):.65,turn=ownGrip?Math.abs(side):.65;
+  const pull=ownGrip?tug+turn*1.05:ai.kind==='brace'||ai.kind==='throw'?1:.45;
+  const pattern=tug>turn?'pull':'turn';
+  if(pattern===g.pattern&&pull>.25)g.patternAge+=dt;else{g.patternAge=0;g.pattern=pattern}
+  const counter=ownGrip&&g.patternAge>1.15&&op>0;
+  g.pullLoad=sumoClamp(g.pullLoad+dt*tug*.72,0,1.1);g.turnLoad=sumoClamp(g.turnLoad+dt*turn*.67,0,1.1);
+  g.tension=sumoClamp(g.tension+dt*(pull*(counter?.32:.60)-(pull<.25?.52:0)),0,1.35);
+  if(p.guard&&enemyGrip)g.escape+=dt*(.24+Math.abs(side)*1.8);
+  else if(ownGrip&&(e.guard||op===2&&ai.kind==='recover'))g.escape+=dt*(.16+op*.19)*(pull>.7?.85:1.55)*(counter?1.65:1);
+  else g.escape=Math.max(0,g.escape-dt*.3);
+  b.balance=sumoClamp(b.balance-dt*(pull*(13+(enemyGrip?op*5:st.technique*5))*(counter?.60:1)+g.tension*8),0,100);
+  a.stamina=Math.max(0,a.stamina-dt*(2+g.tension*2));
+  if(g.remaining<=0||g.escape>=1||n.d>contactDist+62){s.grip=null;sumoEvent(s,'warn','Úchop povolil!')}
  }
- if(!e.attack&&e.cool<=0&&e.hit<=0&&!e.fright&&sumoNear(s,53)){
-  let kind='charge';const r=sumoRandom(s);
-  if(s.grip?.owner==='rival')kind='throw';
-  else if(!s.grip&&r<.28+s.opponent*.08&&sumoNear(s,15))kind='grapple';
-  else if(r>.77&&s.opponent>0)kind='sweep';
-  e.stamina=Math.max(0,e.stamina-16);e.attack={kind,age:0,wind:(kind==='charge'?o.wind:kind==='grapple'?.55:kind==='throw'?.52:.48)*(1+s.fear*.38),done:false};
-  e.cool=(sumoRange(s,1.15,1.65)-s.opponent*.09)*(1+s.fear*.55);
-  sumoEvent(s,'warn',kind==='grapple'?'Pozor! Soupeř sahá po mawashi.':kind==='sweep'?'Pozor! Soupeř chystá podmet.':kind==='throw'?'Soupeř se chystá k hodu!':'Soupeř se chystá k výpadu!')
- }
- for(const [a,b,isPlayer] of [[p,e,true],[e,p,false]]){
+ // For each wrestling technique, a wrong timing costs balance and stamina.
+ for(const [a,b,player] of [[p,e,true],[e,p,false]]){
   const at=a.attack;if(!at)continue;at.age+=dt;
   if(!at.done&&at.age>=at.wind){
-   at.done=true;const owner=isPlayer?'player':'rival',opponent=isPlayer?'rival':'player',hasGrip=s.grip?.owner===owner;
-   const reach=at.kind==='grapple'?23:at.kind==='throw'?28:at.kind==='sweep'?29:isPlayer?42:66;
-   if(sumoNear(s,reach)){
-    if(at.kind==='grapple'){
-     if(!s.grip&&(!b.guard||isPlayer&&st.bulk>.55||b.balance<68)){sumoGrip(s,owner)}
-     else{sumoEvent(s,'miss',s.grip?'Pás je už v sevření!':'Soupeř úchop odrazil!');a.cool+=.16}
-    }else if(at.kind==='throw'||at.kind==='sweep'){
-     // Distinct techniques: sweeps counter a committed attack, throws require
-     // a belt grip. A planted, guarding opponent can resist.
-     const committed=!!b.attack&&!b.attack.done,unbalanced=b.balance<66||b.hit>.10;
-     let success=at.kind==='throw'?hasGrip&&(unbalanced||committed||isPlayer&&st.bulk>.69):(!b.guard&&committed||hasGrip&&(unbalanced||committed));
-     if(b.guard&&!hasGrip)success=false;
-     if(isPlayer&&at.kind==='throw'&&s.grip?.age<.52)success=false;
-     if(!isPlayer&&p.boots>0)success=false;
-     if(!isPlayer&&st.bulk>.70&&p.balance>41&&b.guard)success=false;
-     if(success){
-      sumoBeginFall(s,opponent,at.kind==='throw'?'Uwatenage · hod za mawashi':'Sotogake · podmet');return
-     }
-     b.balance=Math.max(0,b.balance-(at.kind==='sweep'?25:35));b.hit=.20;
-     const sign=Math.sign(b.x-a.x)||1;b.v+=sign*(isPlayer?90+st.bulk*105:145)*(!isPlayer?st.resist:1);b.x+=sign*8;
-     if(at.kind==='throw')s.grip=null;
-     s.impact=.38;s.impactKind=at.kind;s.impactX=(a.x+b.x)/2;sumoEvent(s,'hit',at.kind==='sweep'?'Podmet: soupeř zavrávoral!':'Hod nedokončen — drž rovnováhu!');
-    }else{
-     let push=isPlayer?st.palm:o.push;if(b.guard)push*=.23;if(!isPlayer){push*=st.resist;if(p.boots>0)push*=.18}
-     if(isPlayer&&p.boots>0)push*=1.24;
-     const sign=Math.sign(b.x-a.x)||1;b.v+=sign*push;b.hit=b.guard?.12:.36;
-     b.balance=Math.max(0,b.balance-(b.guard?6:20+push*.054));
-     b.x+=sign*push*.068;s.impact=.38;s.impactKind=at.kind;s.impactX=(a.x+b.x)/2;
-     if(s.grip&&s.grip.owner!==owner&&push>165)s.grip=null;
-     sumoEvent(s,'hit',b.guard?'KRYT!':'PLÁC!')
-    }
-   }else if(isPlayer)sumoEvent(s,'miss','Mimo dosah!')
+   at.done=true;const owner=player?'player':'rival',other=player?'rival':'player',grip=s.grip?.owner===owner;
+   if(at.kind==='grapple'){
+    if(sumoNear(s,20)&&(!s.grip||s.grip.owner!==owner&&b.balance<39)&&(!b.guard||b.open>.1||b.balance<55)&&(!player||op<2||b.balance<70||b.stamina<48||b.open>.045)){
+     sumoGrip(s,owner)
+    }else if(player){a.balance=Math.max(0,a.balance-15);a.open=.30;sumoEvent(s,'miss',s.grip?'Pás je sevřený! Nejdřív se uvolni.':'Úchop odražen. Využij otevřený postoj.')}
+   }else if(at.kind==='throw'||at.kind==='sweep'){
+    // A belt throw is set up by pulling/turning the rival's center of gravity.
+    // A leg trip is possible only when the rival's weight is actually shifting.
+    const ok=sumoNear(s,24)&&(at.kind==='throw'?sumoCanThrow(s,player,true):sumoCanTrip(s,player,true))&&!(b.boots>0&&b.balance>42);
+    if(ok){sumoBeginFall(s,other,at.kind==='throw'?'Uwatenage · hod za mawashi':'Sotogake · podmet',at.kind);return}
+    a.balance=Math.max(0,a.balance-(at.kind==='throw'?23:19));a.open=.65;
+    if(at.kind==='throw'&&grip){s.grip.tension*=.35;s.grip.remaining-=.65}
+    if(player)sumoEvent(s,'miss',at.kind==='throw'?'Soupeř stále stojí pevně. Nejdřív ho vychyl!':'Podmet netrefil zatíženou nohu!')
+   }
   }
-  if(at.age>=at.wind+.24)a.attack=null
+  if(at.age>=at.wind+.22)a.attack=null
  }
- p.x+=p.v*dt;e.x+=e.v*dt;
- const minDist=sumoFighterRadius(s,true)+sumoFighterRadius(s,false)-(s.grip?31:20);
- if(Math.abs(e.x-p.x)<minDist){const wrong=minDist-Math.abs(e.x-p.x),sg=Math.sign(e.x-p.x)||1;
-  const weight=p.boots>0?.10:sumoClamp(.63-st.bulk*.40,.20,.63);p.x-=wrong*sg*weight;e.x+=wrong*sg*(1-weight);
-  p.v*=.75;e.v*=.75
+ // Acceleration and momentum are gentle, not knockback from punches.
+ const follow=(a,x,z)=>{a.vx+=(x-a.vx)*Math.min(1,dt*9);a.vz+=(z-a.vz)*Math.min(1,dt*9)};
+ if(near){
+  // Lateral footwork can evade a fully committed charge, opening the belt.
+  if(e.drive&&Math.abs(side)>.65&&Math.abs(sumoDot(n,{x:-heading.x,z:-heading.z}))<.87){
+   e.open=Math.max(e.open,.65);e.balance=Math.max(0,e.balance-dt*(15-op*2));
+  }
+  // Body-to-body pressure, stronger with mawashi but never instantaneous.
+  let pForce=p.drive?(58+st.bulk*104)*(p.stamina/100*.45+.55)*(p.balance/100*.65+.35):0;
+  let eForce=e.drive?(91+op*21)*(e.stamina/100*.40+.60)*(e.balance/100*.47+.53):0;
+  if(s.tachiai>0&&!s.falseStart&&p.drive)pForce*=1.24;
+  if(p.drive&&s.driveTime>1.8&&e.guard){pForce*=.47;p.balance=Math.max(0,p.balance-dt*(14+op*5))}
+  if(p.drive&&s.grip?.owner==='player')pForce*=1.30;
+  if(e.drive&&s.grip?.owner==='rival')eForce*=1.23;
+  if(e.fright)eForce*=.86;
+  if(p.guard||p.boots>0)eForce*=p.boots>0?.27:.42;
+  if(e.guard)pForce*=.43;
+  if(p.open>.1)eForce*=1.35;
+  if(e.open>.1)pForce*=1.35;
+  // Passive opponents can't be marched across the ring merely with arrows.
+  const shove=(pForce-eForce*(1.30-st.bulk*.55)),pairSpeed=sumoClamp(shove*.52,-98,98);
+  p.pressure=pForce;e.pressure=eForce;
+  const lateralP=(dx*tangent.x+dz*tangent.z)*pSpeed*.70,lateralE=orbit*.40;
+  const shared=s.grip?((ownGrip?lateralP:lateralE)*.72):0;
+  // During a grip retreat/turn, interlocked wrestlers move and turn as a pair.
+  const retreat=s.grip?(ownGrip?Math.min(0,ahead)*42:enemyGrip?15:0):0;
+  const close=(p.drive||e.drive||s.grip)?Math.max(0,n.d-contactDist)*2.7:0;
+  px=n.x*(pairSpeed+retreat+close*.5+(ahead<0&&!s.grip?ahead*pSpeed*.7:0))+tangent.x*(lateralP+shared*.25);
+  pz=n.z*(pairSpeed+retreat+close*.5+(ahead<0&&!s.grip?ahead*pSpeed*.7:0))+tangent.z*(lateralP+shared*.25);
+  evx=n.x*(pairSpeed+retreat-close*.5)+tangent.x*(lateralE+shared);
+  evz=n.z*(pairSpeed+retreat-close*.5)+tangent.z*(lateralE+shared);
+  if(pForce>0&&!e.guard)e.balance=Math.max(0,e.balance-dt*(pForce/14+(ownGrip?7:0)));
+  if(eForce>0&&!p.guard)p.balance=Math.max(0,p.balance-dt*(eForce/11+(enemyGrip?7:0)));
+  if(p.drive&&p.stamina<20)p.balance=Math.max(0,p.balance-dt*12);
+  if(e.drive&&e.stamina<20)e.balance=Math.max(0,e.balance-dt*9);
+  // A low stance converts an attacking lunge into a counter opportunity.
+  if(p.guard&&e.drive&&Math.abs(side)>.55){e.balance=Math.max(0,e.balance-dt*(6+st.technique*4))}
+  if(e.guard&&p.drive){p.balance=Math.max(0,p.balance-dt*(12+op*3))}
+ }else{p.pressure=e.pressure=0}
+ follow(p,px,pz);follow(e,evx,evz);for(const a of [p,e]){a.x+=a.vx*dt;a.z+=a.vz*dt;a.walk+=Math.hypot(a.vx,a.vz)*dt/15}
+ const nn=sumoVec(p,e),limit=sumoContactDist(s);
+ if(nn.d<limit){const d=limit-nn.d,weight=p.boots>0?.16:sumoClamp(.56-st.bulk*.14,.38,.56);
+  p.x-=nn.x*d*weight;p.z-=nn.z*d*weight;e.x+=nn.x*d*(1-weight);e.z+=nn.z*d*(1-weight)
  }
- p.walk+=Math.abs(p.v)*dt/24;e.walk+=Math.abs(e.v)*dt/24;
- if(!s.bootDrop&&s.time>=s.hugoAt){s.bootDrop={x:sumoClamp(p.x-100,295,970),age:0,ready:false};s.hugoAt=s.time+sumoRange(s,10,14);sumoEvent(s,'boots','Hugo běží s kovovými botami!')}
- if(s.bootDrop){s.bootDrop.age+=dt;s.bootDrop.ready=s.bootDrop.age>=.9;if(s.bootDrop.age>6.5)s.bootDrop=null}
- if(p.x<262||p.x>1018){sumoFinish(s,'rival');return}
- if(e.x<262||e.x>1018){sumoFinish(s,'player');return}
- if(s.clock===0)sumoFinish(s,Math.abs(e.x-640)>Math.abs(p.x-640)+15?'player':'rival');
+ if(s.grip){const nn=sumoVec(p,e);if(nn.d>limit+9&&nn.d<limit+62){const d=nn.d-(limit+9);p.x+=nn.x*d*.48;p.z+=nn.z*d*.48;e.x-=nn.x*d*.52;e.z-=nn.z*d*.52}}
+ for(const a of [p,e]){a.stance+=( (a.guard?.98:a.drive?.76:near?.70:.47)-a.stance)*Math.min(1,dt*7);a.lean+=((a.guard?.04:a.drive?.34:near?.24:.12)-a.lean)*Math.min(1,dt*8)}
+ if(!s.bootDrop&&s.time>=s.hugoAt){const r=sumoRad(p)||1;s.bootDrop={x:640+(p.x-640)*Math.min(1,270/r),z:p.z*Math.min(1,270/r),age:0,ready:false};s.hugoAt=s.time+sumoRange(s,19,24);sumoEvent(s,'boots','Hugo běží s kovovými botami!')}
+ if(s.bootDrop){s.bootDrop.age+=dt;s.bootDrop.ready=s.bootDrop.age>=.9;if(s.bootDrop.age>7.5)s.bootDrop=null}
+ const pf= sumoFootRadius(s,p,e,true),ef=sumoFootRadius(s,e,p,false);
+ if(pf>SUMO_RING_RADIUS||ef>SUMO_RING_RADIUS){
+  const winner=pf>ef?'rival':'player',gripping=s.grip?.owner===winner;
+  s.finishTechnique=gripping?'Yorikiri · vytlačení v úchopu':s.clinch?'Oshidashi · vytlačení dlaněmi':'Vlastní krok mimo kruh';
+  s.ringOut={winner,age:0};p.vx=p.vz=e.vx=e.vz=0;p.drive=e.drive=false;p.attack=e.attack=null;s.grip=null;sumoEvent(s,'hit',s.finishTechnique);return
+ }
+ // Collapse requires genuinely depleted balance; never an invisible damage KO.
+ if(p.balance<=.1&&e.drive){sumoBeginFall(s,'player','Oshitaoshi · ztráta rovnováhy','sweep');return}
+ if(e.balance<=.1&&p.drive){sumoBeginFall(s,'rival','Oshitaoshi · ztráta rovnováhy','sweep');return}
+ if(s.clock===0){s.finishTechnique='Čas vypršel · rozhodnutí rozhodčího (hra)';sumoFinish(s,sumoRad(e)>sumoRad(p)+30&&p.balance>e.balance-12?'player':'rival')}
 }
-if(typeof module!=='undefined')module.exports={SUMO_FOODS,SUMO_OPPONENTS,newSumo,sumoStartBroth,sumoBrothTick,sumoBrothDash,sumoStartFood,sumoEat,sumoFoodTick,sumoStartFight,sumoAttack,sumoBoot,sumoFightTick,sumoNear,sumoFighterRadius,sumoBodyWidth,sumoFighterStats,sumoFear,sumoPowerSet,sumoMorphTick};
+if(typeof module!=='undefined')module.exports={SUMO_FOODS,SUMO_OPPONENTS,newSumo,sumoStartBroth,sumoBrothTick,sumoBrothDash,sumoStartFood,sumoEat,sumoFoodTick,sumoStartFight,sumoAttack,sumoBoot,sumoFightTick,sumoNear,sumoFighterRadius,sumoBodyWidth,sumoFighterStats,sumoFear,sumoPowerSet,sumoMorphTick,sumoVec,sumoRad,sumoCanThrow,sumoCanTrip,sumoContactDist,sumoFeet,sumoFootRadius};

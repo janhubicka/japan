@@ -242,17 +242,22 @@ backgrounds in the atlas are stylized fictional game scenery.
   Candy and mochi add fictional power; broccoli and wasabi shrink the cartoon
   power meter. Let the rival take those. Reaction windows tighten and early
   presses briefly lock the action.
-- **Sumó:** three progressively tougher bouts. A/D or arrows move, J shoves,
-  K grips the mawashi belt; pull back to unbalance the rival, then K again
-  attempts an uwatenage throw. U attempts a sotogake trip against a forward
-  attack or off-balance opponent. L/Down braces and escapes a rival grip.
-  I picks up nearby metal boots brought by Hugo. The boots slow Honza but
-  briefly make him much harder to push. Win by ring-out or a successful fall.
-  The evolving cartoon physique actually affects speed, impact, resistance
-  and grip duration. The largest Honza frightens and slows rival wrestlers.
-  The leaner Honza is agile, inspired by Czech professional sumo wrestler
-  Pavel Bojar (Takanoyama), and can win through technique. A loss permits a
-  rematch; the family cheers and celebrates the final title.
+- **Sumó:** the ring is a real circular playfield, with sideways footwork and
+  a timed shikiri/tachi-ai opening (pressing J before HAKKEYOI costs balance
+  and stamina). WASD or arrows move in two dimensions. Hold J for continuous
+  oshidashi pressure, never an instant punch. L lowers the stance and braces;
+  move sideways while braced to escape the opponent's belt grip. K takes the
+  mawashi during an opening. Pull back and then turn sideways to unbalance the
+  opponent; when K lights up, attempt uwatenage. U hooks the opponent's leg for
+  sotogake, but only if their balance and timing permit it. The opponent can
+  counter, break a repeated hold, or exploit depleted stamina; three ranks
+  use progressively tighter windows. Push with the belt held to win by
+  yorikiri, or without it to win by oshidashi. The model animates a planted
+  low stance, leg hooking, a turning belt throw and a fall, with depth-sorted
+  wrestlers. I picks up nearby metal boots from Hugo. The fictional 55-second
+  limit is an arcade rule, not a competition rule. A large Honza has more
+  sustained pressure and resistance; the smaller Takanoyama-inspired Honza
+  has faster techniques. Loss permits a rematch.
 
 The size and power effects are whimsical arcade mechanics and not real
 nutrition or sport advice. The boots and opponents are original fictional
@@ -261,4 +266,5 @@ game elements. Touch buttons are available throughout. Debug menu (type
 
 Run \`node tests/sumo.cjs\` to check bowl interception, food reactions, all
 three possible wins, blind-rush loss, boot pickup, body morphs, fear,
-size-dependent difficulty and both named techniques.
+size-dependent pressure, timing, circular ring-outs, repeat attacks, escapes
+and both named techniques.

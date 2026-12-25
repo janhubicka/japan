@@ -266,3 +266,11 @@ body.cover{background:#102b3c}
 .sumo .party .tip{visibility:hidden}
 @media(max-width:740px){#sumoControls{padding:7px;gap:5px}#sumoControls .sumo-hint{flex:1 0 100%;font-size:11px}#sumoControls button{flex-basis:70px;font-size:12px;padding:8px 6px}}
 .sumo .footer span:first-child{display:none}
+#sumoControls #sumo-grip.ready,#sumoControls #sumo-sweep.ready{background:#377c57;border-color:#fff1b7;box-shadow:0 0 12px #f2d58c60}
+#sumoControls #sumo-drive.ready{background:#705532;border-color:#f2d38c}
+/* The ring has nine controls; keep all of them the same width on desktop. */
+#sumoControls:has(#sumo-drive){display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:7px}
+#sumoControls:has(#sumo-drive).hidden{display:none}
+#sumoControls:has(#sumo-drive) .sumo-hint{display:none}
+#sumoControls:has(#sumo-drive) button{width:100%;min-width:0;padding:10px 5px}
+@media(max-width:740px){#sumoControls:has(#sumo-drive){grid-template-columns:repeat(3,minmax(0,1fr))}}
