@@ -226,3 +226,32 @@ the real ATM menu, all six original wrong-choice gags, transitions,
 and normal cash collection. The tests simulate tactical play and button-mashing
 over 30 deterministic seeds for each fighter and assert that variety and
 defense make a real difference.
+
+## Day two · Rjógoku and sumó
+
+After the first-day reunion, choose **Druhý den · Rjógoku**. The family visits
+the Edo-Tokyo Museum area and misses the morning sumó practice, so Honza
+invents an alternative training session. The three original illustrated
+backgrounds in the atlas are stylized fictional game scenery.
+
+- **Chanko-nabe:** five cooks shout before tossing bowls into the room.
+  Move with A/D, the arrow keys, or tap the floor; Space gives a short dash.
+  Rival sumists compete to catch the flying bowls. Each catch adds elastic
+  cartoon power and makes Honza visibly bigger.
+- **Covered dishes:** wait until a lid lifts, then press Space before the rival.
+  Candy and mochi add fictional power; broccoli and wasabi shrink the cartoon
+  power meter. Let the rival take those. Reaction windows tighten and early
+  presses briefly lock the action.
+- **Sumó:** three progressively tougher bouts. A/D or arrows move, J shoves,
+  K grapples, L/Down braces, I picks up nearby metal boots brought by Hugo.
+  The boots slow Honza but briefly make him much harder to push. Win by forcing
+  the rival out of the ring; loss permits a rematch. The family cheers and
+  celebrates the final title.
+
+The size and power effects are whimsical arcade mechanics and not real
+nutrition or sport advice. The boots and opponents are original fictional
+game elements. Touch buttons are available throughout. Debug menu (type
+\`egg\`) includes the museum, both restaurant puzzles, tournament and victory.
+
+Run \`node tests/sumo.cjs\` to check bowl interception, food reactions, all
+three possible wins, blind-rush loss and boot pickup.

@@ -233,7 +233,7 @@ function victoryOverlay(now){
   people.forEach((p,i)=>{let show=(Math.floor((a-2.5)/1.45)+i)%5===0;if(!show)return;let y=338+(i%2)*18;round(c,p.x-112,y-28,224,40,12,'#fff2d6','#273f46',2);poly(c,[[p.x-8,y+12],[p.x+8,y+12],[p.x,y+24]],'#fff2d6','#273f46',1);txt(c,words[i],p.x,y-3,20,'#243c46',850,'center')});
   round(c,369,626,542,57,9,'#173b48ef','#efd49d',2);
   txt(c,'5 cestovatelů  ·  5 karet  ·  5 místenek',640,650,21,'#fff0cf',850,'center');
-  txt(c,'VÝPRAVA DOKONČENA',640,672,14,'#f4c27e',900,'center')
+  txt(c,'DEN 1 DOKONČEN',640,672,14,'#f4c27e',900,'center')
  }
 }
 

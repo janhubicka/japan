@@ -253,3 +253,16 @@ body.cover{background:#102b3c}
 #railSwitches .rail-switch:hover::after,#railSwitches .rail-switch:focus-visible::after{display:block}
 #journeyControls .rail-status{flex:1 1 100%;font-size:clamp(11px,1.25vw,15px);line-height:1.4;color:#ffdf9a;margin:1px 0}
 #journeyControls .rail-instructions{flex:1 1 100%;font-size:12px;color:#b9d8cf;line-height:1.4}
+/* Day two, sumo arcade: full-stage games with accessible touch controls. */
+.sumo #sceneLabel,.sumo #flightControls{display:none!important}
+#sumoControls{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px;padding:12px;background:#153b4d;border:1px solid #b39768;border-radius:8px;box-shadow:0 3px #102734}
+#sumoControls.hidden{display:none}
+#sumoControls .sumo-hint{flex:1 1 190px;font:850 13px/1.35 system-ui;color:#d4e4d6;letter-spacing:.04em}
+#sumoControls button{flex:1 1 96px;min-height:44px;background:#28596b;color:#fff0d0;border:2px solid #96b5ae;border-radius:7px;box-shadow:0 3px #0e2836;font-weight:850;font-size:clamp(12px,1.3vw,16px);padding:10px 12px;touch-action:none}
+#sumoControls button:hover{background:#386e78}
+#sumoControls button:active{transform:translateY(2px);box-shadow:none;background:#547e78}
+#sumoControls .sumo-eat{background:#a4493d;border-color:#ffc781;color:#fff4d2;flex:2 1 270px;font-size:18px}
+#sumoControls #sumo-boots.ready{background:#a36c30;border-color:#fff1b7;animation:signal-pulse .48s infinite alternate}
+.sumo .party .tip{visibility:hidden}
+@media(max-width:740px){#sumoControls{padding:7px;gap:5px}#sumoControls .sumo-hint{flex:1 0 100%;font-size:11px}#sumoControls button{flex-basis:70px;font-size:12px;padding:8px 6px}}
+.sumo .footer span:first-child{display:none}

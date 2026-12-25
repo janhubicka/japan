@@ -8,9 +8,10 @@ const people=[
  {name:'Hugo',role:'13 let · rychlé ruce',short:'rychlost',shirt:'#dfa84a',pants:'#415968',bag:'#4b8797',hair:'#76513a',skin:'#edbc91',scale:.84,style:'hugo'},
  {name:'Ema',role:'11 let · pozornost',short:'postřeh',shirt:'#9373ab',pants:'#365d6a',bag:'#e6aa51',hair:'#ab885b',skin:'#f3c4a0',scale:.72,style:'emma'}
 ];
-const chapters=['Přílet','Pasová kontrola','Jeny','Suica','Vlak','Místenky','Tokijská síť','Doma!'];
+const chapters=['Přílet','Pasová kontrola','Jeny','Suica','Vlak','Místenky','Tokijská síť','Doma!','Rjógoku','Chanko-nabe','Bitva o tácky','Sumó','Šampion'];
 let S={}, started=false, startTime=0, sceneStart=0, t=0,last=0,active=0, talking=0, toastID, timer=null, audio=null,sound=false, hot=[], walking=null, dialogClose=null;
 const art={};
+art.sumoArt=new Image();art.sumoArt.src='sumo-scenes.webp';
 for(const name of ['cover','hall','runway','tokyo','jet','cast','storm','passengers','abu','departure','pilot','night','haven']){
  const img=new Image();img.src=name+'.webp';art[name]=img;
 }
@@ -27,6 +28,7 @@ function petals(){
  }
 }
 function reset(preserveProfile=false){
+ stopSumo();
  document.body.classList.remove('journey');$('#journeyControls').classList.add('hidden');$('#railSwitches').classList.add('hidden');document.body.classList.add('cover');document.body.classList.remove('flying','landed','departing');stopComic();stopAtmBoss();stopSuicaCheck();hot=[];trainWait=false;flight=null;control=0;
  if(timer)clearInterval(timer);timer=null;
  S={stage:0,passes:[],cash:[],suica:0,adultCards:0,childCards:0,verificationRequested:false,payReady:null,age:false,window:false,language:false,cleaned:false,reserved:[],extra:[],away:[],late:false,seconds:0,landed:false,phase:'intro',moves:0};
@@ -41,9 +43,10 @@ function jingle(){[523,659,784,1047].forEach((n,i)=>setTimeout(()=>play(n,.23,'t
 function danger(){[440,360,260].forEach((f,i)=>setTimeout(()=>play(f,.16,'triangle',.055),i*125))}
 function speak(who,msg,dur=5200){$('#speaker').textContent=who;$('#say').textContent=msg;$('#speech').classList.remove('hidden');talking=performance.now()+dur}
 function toast(msg){$('#toast').textContent=msg;$('#toast').classList.add('visible');clearTimeout(toastID);toastID=setTimeout(()=>$('#toast').classList.remove('visible'),2700)}
-function choose(i){if(!$('#modal').classList.contains('hidden'))return;if(walking){toast('Moment, postava právě dochází k cíli.');return}if(S.away.includes(i)){toast('Tato postava už sedí ve vlaku.');return}active=i;play(520,.07);update();if(started&&S.stage!==0&&!$('#modal').classList.contains('hidden'))return;if(started&&S.stage>0&&S.stage<6)speak(people[i].name,['„Já vím, co znamenají skoro všechny cedule.“','„Já mám kartu. Ale kdo rozumí tomu automatu?“','„Hlavně klid. A kde je bankomat?“','„Jsem rychlejší než ta fronta!“','„Můžu se podívat na ty malé nápisy?“'][i],2900)}
+function choose(i){if(S.stage>=8)return;if(!$('#modal').classList.contains('hidden'))return;if(walking){toast('Moment, postava právě dochází k cíli.');return}if(S.away.includes(i)){toast('Tato postava už sedí ve vlaku.');return}active=i;play(520,.07);update();if(started&&S.stage!==0&&!$('#modal').classList.contains('hidden'))return;if(started&&S.stage>0&&S.stage<6)speak(people[i].name,['„Já vím, co znamenají skoro všechny cedule.“','„Já mám kartu. Ale kdo rozumí tomu automatu?“','„Hlavně klid. A kde je bankomat?“','„Jsem rychlejší než ta fronta!“','„Můžu se podívat na ty malé nápisy?“'][i],2900)}
 function move(x){const p=people[active];p.flip=x<p.x?-1:1;p.target=Math.max(65,Math.min(W-65,x))}
 function travel(n){
+ stopSumo();
  document.body.classList.remove('flying','landed','departing','journey');$('#journeyControls').classList.add('hidden');$('#railSwitches').classList.add('hidden');flight=null;active=n===1?(passportProfile?.id??0):active;S.stage=n;sceneStart=performance.now();walking=null;closeModal();$('#heat').classList.add('hidden');
  people.forEach((p,i)=>{p.target=p.x=305+i*122;p.flip=1});
  if(n===1)speak('Honza','„Vítejte v Japonsku! Zaprvé: správná fronta. Zadruhé: žádná improvizace.“');
@@ -52,12 +55,13 @@ function travel(n){
  if(n===4)speak('Hugo','„To je náš vlak? Proč ho právě všichni uklízejí?“');
  if(n===5)speak('Honza','„POZOR! Suica nestačí. Na Skyliner potřebujeme ještě rezervaci!“',6500);
  if(n===6){S.away=[];startJourney();return}
+ if(n>=8){beginSumo(n);return}
  if(n===7){S.phase='end';S.away=[];people.forEach((p,i)=>{p.x=[80,840,185,1010,1180][i];p.y=565;p.flip=i===0||i===2?1:-1});victoryFanfare();$('#speech').classList.add('hidden');}
  update();setHot();
 }
 function update(){
- $('#chapter').textContent=chapters[S.stage];$('.brand p').textContent=S.stage>=6?'東京 · Epizoda 2: Cesta domů':'成田空港 · Epizoda 1: Narita';if(S.stage<6)canvas.setAttribute('aria-label','Animované letiště Narita');else if(S.stage===7)canvas.setAttribute('aria-label','Destined Bonds Haven v nočním Tokiu');$('#dots').innerHTML=chapters.map((_,i)=>'<span class="dot '+(i<S.stage?'done':i===S.stage?'now':'')+'"></span>').join('');
- const task=[
+ $('#chapter').textContent=chapters[S.stage];$('.brand p').textContent=S.stage>=8?'両国 · Epizoda 3: Honza v sumó':S.stage>=6?'東京 · Epizoda 2: Cesta domů':'成田空港 · Epizoda 1: Narita';if(S.stage<6)canvas.setAttribute('aria-label','Animované letiště Narita');else if(S.stage===7)canvas.setAttribute('aria-label','Destined Bonds Haven v nočním Tokiu');else if(S.stage>=8)canvas.setAttribute('aria-label',sumoTask()[0]);$('#dots').innerHTML=chapters.map((_,i)=>'<span class="dot '+(i<S.stage?'done':i===S.stage?'now':'')+'"></span>').join('');
+ const task=S.stage>=8?sumoTask():[
  ['Připoutejte se. Přistáváme!','Přežijte dramatický přílet.'],
  ['Projděte pasovou kontrolou','Každý musí předložit svůj pas. Nejprve zjistěte správnou frontu.'],
  ['Najděte japonské jeny','Bankomat zvládnou pouze Eva a Tomáš. Špatná volba může vyvolat souboj!'],
@@ -68,7 +72,7 @@ function update(){
  ['Výprava je u cíle!','Všichni dorazili do Destined Bonds Haven!']
  ][S.stage];
  $('#task').textContent=task[0];$('#guide').textContent=task[1];
- $('#inventory').innerHTML=(S.stage===6?journeyInventory():['🛂 '+S.passes.length+'/5','¥ '+(S.cash.length*10000+(profileIs(1)?5000:0)-S.suica*2000-(S.reserved.length+S.extra.length)*1500).toLocaleString('cs-CZ'),'▣ Suica '+S.adultCards+'/4 + '+S.childCards+'/1','🎟 '+(S.reserved.length+S.extra.length)+'/5']).map(x=>'<span class="item">'+x+'</span>').join('');
+ $('#inventory').innerHTML=(S.stage>=8?sumoInventory():S.stage===6?journeyInventory():['🛂 '+S.passes.length+'/5','¥ '+(S.cash.length*10000+(profileIs(1)?5000:0)-S.suica*2000-(S.reserved.length+S.extra.length)*1500).toLocaleString('cs-CZ'),'▣ Suica '+S.adultCards+'/4 + '+S.childCards+'/1','🎟 '+(S.reserved.length+S.extra.length)+'/5']).map(x=>'<span class="item">'+x+'</span>').join('');
  const party=$('#party');party.innerHTML='';
  people.forEach((p,i)=>{const b=document.createElement('button');b.className='character '+(active===i?'active ':'')+(S.away.includes(i)?'away':'');b.title=p.role;b.setAttribute('aria-label',p.name+' – '+p.role);b.innerHTML='<span class="key">'+(i+1)+'</span><canvas class="avatar" width="100" height="90"></canvas><b>'+p.name+'</b><small>'+p.short+(S.away.includes(i)?' · 🚆':'')+'</small>';b.onclick=()=>choose(i);party.append(b);let g=b.querySelector('canvas').getContext('2d');drawPerson(g,p,50,157,.83,0,false,true);});
 }
@@ -83,6 +87,8 @@ function setHot(){
  case 4:hot=[hotItem(S.cleaned?'Nastoupit':!S.rhythm?'Znělka nástupiště':trainWait?'Probíhá úklid…':'Počkat na vlak',970,490,waitTrain,S.cleaned),hotItem('Elektronická tabule',400,165,()=>speak('Honza','„Keisei Skyliner. Nezapomeňte vystoupit v Nippori!“'))];break;
  case 5:hot=[hotItem(S.late?'Automat · další vlak':'Automat · místenky!',790,300,reserve,S.late?S.extra.length===2:S.reserved.length===3),hotItem(S.late?'Nástupiště 2':'Odjezd Skyliner',1120,498,board)];break;
  case 6:hot=[];break;
+ case 7:hot=[hotItem('☀ Druhý den · Rjógoku',1070,644,()=>travel(8)),hotItem('Hrát znovu',160,645,reset)];break;
+ case 8:case 9:case 10:case 11:case 12:hot=[];break;
  default:hot=[hotItem('Hrát znovu',1090,645,reset)];break;
  }
  let h=$('#hotspots');h.innerHTML='';hot.forEach(item=>{const b=document.createElement('button');b.className='hot'+(item.done?' completed':'');b.style.left=(item.x/W*100)+'%';b.style.top=(item.y/H*100)+'%';b.textContent=item.label;b.onclick=()=>act(item);h.append(b)}); 
@@ -346,6 +352,7 @@ function tokyo(){
 function render(now){
  t=now/1000;const elapsed=Math.max(0,Math.min(.25,(now-last)/1000||.016));let dt=Math.min(.075,elapsed);last=now;
  c.clearRect(0,0,W,H);
+ if(started&&S.stage>=8){drawSumo(now,elapsed);requestAnimationFrame(render);return}
  if(!started){if(passportProfile&&!passportStampTimer){printScene('cover');petals()}else drawCheckpoint()}else if(S.stage===0)drawFlight(elapsed);
  if(S.stage===6){drawJourney(now,elapsed);if(comic)drawComic(now);if(atmBoss)drawAtmBoss(now);if(suicaCheck)drawSuicaCheck(now);if(talking&&now>talking){$('#speech').classList.add('hidden');talking=0}requestAnimationFrame(render);return}
  if(S.stage===1)gate();if(S.stage===2)arrivals();if(S.stage===3)station();if(S.stage===4)platform();if(S.stage===5)platform(true);if(S.stage===7)tokyo();
@@ -377,12 +384,13 @@ $('#launch').onclick=()=>{if(passportProfile&&!passportStampTimer)startDeparture
 setupPassport();
 setupFlight();
 setupIsoNight();
+setupSumo();
 art.cast.addEventListener('load',update);
 $('#sound').onclick=music;
 $('#restart').onclick=()=>{if(confirm('Začít celou epizodu znovu?')){clearInterval(timer);trainWait=false;reset()}};
 canvas.addEventListener('pointerdown',e=>{if(!started||S.stage===0||S.stage>=6||walking)return;let r=canvas.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*H;
  const i=people.findIndex((p,i)=>!S.away.includes(i)&&Math.abs(p.x-x)<36&&y>p.y-195*p.scale&&y<p.y);if(i>=0){choose(i);return}move(x)});
-window.addEventListener('keydown',e=>{if(e.defaultPrevented||$('#scenes').open||flight)return;if(atmBossKey(e)||suicaCheckKey(e))return;if($('#modal').classList.contains('hidden')===false){if(e.key==='Escape'&&dialogClose)closeModal();return}if(!started||walking)return;if(S.stage===6){journeyKey(e);return}if(e.key>='1'&&e.key<='5')choose(Number(e.key)-1);if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(people[active].target+(e.key==='ArrowLeft'?-90:90));}if(e.key==='Enter'&&hot.length&&started&&e.target.tagName!=='BUTTON'){e.preventDefault();const p=people[active];act(hot.reduce((a,b)=>Math.abs(a.x-p.x)<Math.abs(b.x-p.x)?a:b));}});
+window.addEventListener('keydown',e=>{if(e.defaultPrevented||$('#scenes').open||flight)return;if(atmBossKey(e)||suicaCheckKey(e))return;if($('#modal').classList.contains('hidden')===false){if(e.key==='Escape'&&dialogClose)closeModal();return}if(!started||walking)return;if(S.stage>=8){sumoKey(e);return}if(S.stage===6){journeyKey(e);return}if(e.key>='1'&&e.key<='5')choose(Number(e.key)-1);if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(people[active].target+(e.key==='ArrowLeft'?-90:90));}if(e.key==='Enter'&&hot.length&&started&&e.target.tagName!=='BUTTON'){e.preventDefault();const p=people[active];act(hot.reduce((a,b)=>Math.abs(a.x-p.x)<Math.abs(b.x-p.x)?a:b));}});
 reset();requestAnimationFrame(render);
 
 // A torn pocket route map. Bits run clockwise from north.
