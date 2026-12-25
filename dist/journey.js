@@ -83,7 +83,7 @@ function transferChoice(slot){
  journeyControls(true)
 }
 function updateTransfer(dt){
- const j=S.journey,tr=j.transfer;if(!tr.run||$('#scenes').open||!$('#modal').classList.contains('hidden'))return;
+ const j=S.journey,tr=j.transfer;if(!tr.run||($('#scenes').open||document.querySelector('#padGuide')?.open)||!$('#modal').classList.contains('hidden'))return;
  tr.time=Math.max(0,tr.time-dt);tr.move=Math.max(0,tr.move-dt);
  if(tr.move===0&&tr.bonk)tr.bonk=false;
  if(tr.step===3&&tr.move===0){tr.run=false;jingle();beginRail(j.level+1);return}
@@ -146,7 +146,7 @@ function drawJourney(now,dt){
  const j=S.journey;if(!j)return;
  if(j.mode==='rail'){
   const r=j.rail;
-  if(r.run&&!$('#scenes').open&&$('#modal').classList.contains('hidden')){
+  if(r.run&&!($('#scenes').open||document.querySelector('#padGuide')?.open)&&$('#modal').classList.contains('hidden')){
    // Staff cutaways stop the game clock, so an apology never causes another delay.
    if(j.apology){j.apology.elapsed+=Math.min(dt,.1);if(j.apology.elapsed>=2.9)j.apology=null}
    if(!j.apology&&r.events.length){j.apology={event:r.events.shift(),elapsed:0};danger()}

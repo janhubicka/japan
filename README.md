@@ -268,3 +268,15 @@ Run \`node tests/sumo.cjs\` to check bowl interception, food reactions, all
 three possible wins, blind-rush loss, boot pickup, body morphs, fear,
 size-dependent pressure, timing, circular ring-outs, repeat attacks, escapes
 and both named techniques.
+
+## Local party mode and gamepads
+
+Select **Party 2P** before departure (the choice is remembered on the device). Solo mode keeps the AI-controlled opponents and original flight rules. Party is same-screen local play, not network multiplayer. Both players can navigate menus on standard-mapped USB/Bluetooth gamepads.
+
+- **Flight:** player 1 (Tomáš) controls altitude with A/D or left stick; player 2 (Honza) counters crosswinds with left/right arrows or a second left stick. Excessive bank generates turbulence hits, and landing must be level as well as soft. Independent touch controls work too.
+- **ATM:** P1 controls the traveller (WASD, J punch, K kick, L guard, I Kiai); P2 controls the ATM (arrows to move; N stamp, M charge, comma coins, period guard, Enter receipt, slash slam). Retain correct cash withdrawal and the original wrong-choice animation. After a loss choose a new fighter or return to the ATM.
+- **Sumo:** P1 WASD, J drive, K mawashi/throw, U trip, L brace, I boots. P2 arrows, N drive, M mawashi/throw, comma trip, period brace. Three rounds count both players' wins. Both wrestlers move around the dohyo, use stance and leverage, and can win by ring-out or a legitimate game technique.
+- **Gamepad:** D-pad/stick navigation; A confirms; B backs out; LB/RB select character; Start opens help/pauses; View/Select opens debug scenes after the passport challenge. Onscreen keyboard supports entering the existing game passphrase. Train switches use direct spatial focus; walking uses the stick. The first and second connected standard pads are assigned P1/P2. Some browsers require an initial click/key gesture before exposing pads or enabling audio.
+- **Audio:** original instrumental tracks for chanko/food (restaurant) and sumo (fight), with looped MP3 assets under `dist/music/`. Music is optional and uses the existing sound toggle.
+
+Run `node tests/party.cjs` for model tests of co-pilot necessity, controller mapping, human ATM and sumo opponents, and both outcomes. Existing solo tests remain applicable.

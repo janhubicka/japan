@@ -8,7 +8,7 @@
 </head>
 <body class="cover checkpoint">
 <main id="game">
-<header><div class="brand"><div class="mark">日<span>✦</span></div><div><h1>Hubičkatour <em>v Japonsku</em></h1><p>成田空港 &nbsp;·&nbsp; Epizoda 1: Narita</p></div></div><div class="header-right"><span id="profileTag" class="hidden"></span><div id="progress"><div id="chapter">Přílet</div><div id="dots"></div></div><button id="egg" class="icon hidden" aria-label="Výběr scény">🥚</button><button id="sound" class="icon" aria-label="Zapnout zvuk">♫ <span>Zapnout hudbu</span></button><button id="restart" class="icon" aria-label="Začít znovu">↻</button></div></header>
+<header><div class="brand"><div class="mark">日<span>✦</span></div><div><h1>Hubičkatour <em>v Japonsku</em></h1><p>成田空港 &nbsp;·&nbsp; Epizoda 1: Narita</p></div></div><div class="header-right"><span id="profileTag" class="hidden"></span><div id="progress"><div id="chapter">Přílet</div><div id="dots"></div></div><button id="partyMode" class="icon" aria-label="Přepnout sólovou hru nebo party">● Sólo</button><button id="padHelp" class="icon" aria-label="Ovládání gamepadem">🎮 <span id="padCount">Gamepady</span></button><button id="egg" class="icon hidden" aria-label="Výběr scény">🥚</button><button id="sound" class="icon" aria-label="Zapnout zvuk">♫ <span>Zapnout hudbu</span></button><button id="restart" class="icon" aria-label="Začít znovu">↻</button></div></header>
 <section class="stage">
 <canvas id="scene" width="1280" height="720" aria-label="Animované letiště Narita"></canvas>
 <div id="sceneLabel"><b id="loc">NARITA • RWY 16R</b><span id="jpLoc">成田国際空港</span></div>
@@ -24,17 +24,19 @@
  <p class="passport-dialogue">„Pas, prosím… Moment. Tentokrát chceme <strong>heslo!</strong>“</p>
  <label for="passportPassword">Herní heslo</label>
  <div class="passport-row"><input id="passportPassword" name="game-passphrase" type="password" placeholder="Zadej heslo" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="24" required><button id="passportSubmit" type="submit">Předložit</button></div>
- <p id="passportMessage" role="status" aria-live="polite"></p>
+ <button id="padKeyboard" type="button" class="pad-keyboard">🎮 Herní klávesnice</button><p id="passportMessage" role="status" aria-live="polite"></p>
  <div class="passport-foot"><span>ODLETY / DEPARTURES</span><b>AUH → NRT</b></div>
  <div id="passportStamp" class="hidden" aria-hidden="true">VSTUP POVOLEN<br><small>APPROVED</small></div>
 </form>
 </div>
 <div id="overlay" class="overlay hidden">
-<div class="startcard"><div class="eyebrow"><b>日本</b> EPIZODA 1 &nbsp;·&nbsp; 成田空港</div><div class="title">Hubičkatour<br><i>v Japonsku</i></div><div class="episode">Narita, máme problém!</div><div class="profile-ticket"><b id="profileTitle"></b><span id="profilePerk"></span></div><button id="launch">Začít dobrodružství <span>▶</span></button></div>
+<div class="startcard"><div class="eyebrow"><b>日本</b> EPIZODA 1 &nbsp;·&nbsp; 成田空港</div><div class="title">Hubičkatour<br><i>v Japonsku</i></div><div class="episode">Narita, máme problém!</div><div class="profile-ticket"><b id="profileTitle"></b><span id="profilePerk"></span></div><button id="partyToggle" class="party-toggle">Přepnout Sólo / Party</button><p id="partySummary"></p><button id="launch">Začít dobrodružství <span>▶</span></button></div>
 </div>
 <div id="modal" class="hidden"></div>
 </section>
-<div id="flightControls"><button data-run="-1">◀ Dozadu · stoupat</button><button id="pause">Pauza</button><button data-run="1">Dopředu · klesat ▶</button></div>
+<div id="flightControls"><button data-run="-1">◀ Dozadu · stoupat</button><button data-bank="-1">P2 ◀ Náklon</button><button id="pause">Pauza</button><button data-bank="1">Náklon ▶ P2</button><button data-run="1">Dopředu · klesat ▶</button></div>
+<dialog id="padInput"><h2>Herní heslo · klávesnice</h2><p>Šipkami vyber písmeno, A potvrď. Heslo se píše do původního formuláře.</p><p id="padMasked" aria-live="polite"></p><div id="padKeys"></div><div class="pad-row"><button id="padErase">⌫ Smazat</button><button id="padSubmit">Předložit heslo</button><button id="padCancel">Zpět</button></div></dialog>
+<dialog id="padGuide"><h2>🎮 Ovládání</h2><p>Připoj jeden nebo dva standardní USB/Bluetooth gamepady a stiskni libovolné tlačítko. P1 je první připojený.</p><p><b>V menu:</b> páčka/šipky = výběr, A = potvrdit, B = zpět, LB/RB = postava, Start = tato nápověda, View/Select = výběr scén.</p><p><b>Letadlo:</b> P1 páčka vlevo/vpravo = výška, P2 páčka vlevo/vpravo = náklon. Klávesnice P1 A/D, P2 ←/→.</p><p><b>Bankomat:</b> P1 páčka = pohyb, A skok, X úder, Y kop, LB kryt, RB Kiai. P2 řídí bankomat: X razítko, Y převod, B mince, A účtenka, RB storno, LB kryt. Klávesnice P1 WASD J K L I, P2 šipky N M , . / Enter.</p><p><b>Sumó:</b> páčka = krok, X držet tlak, Y mawashi/hod, B podmet, LB zapřít, RB boty (P1). P1 WASD J K U L I, P2 šipky N M , .</p><p><b>Restaurace:</b> páčka = pohyb, A/X = sprint nebo sníst. <b>Trasy:</b> šipky vybírají výhybky, A přepíná. Přestupy ← ↑ →. <b>Noc:</b> páčka, A rozhovor, X úhyb, Y mapa, B čekat.</p><button class="close">Pokračovat</button><button id="padSound">Zapnout / vypnout zvuk</button><button id="padSetParty">Přepnout režim</button><button id="padReset">Nová hra (reset)</button></dialog>
 <dialog id="scenes"><h2>🥚 Výběr scény</h2><div class="menu"></div><button class="close">Zavřít</button></dialog>
 <section id="sumoControls" class="hidden" aria-label="Ovládání sumó her"></section>
 <section id="journeyControls" class="hidden" aria-label="Ovládání cesty"></section>
@@ -44,5 +46,5 @@
 </section>
 <div class="footer"><span><kbd>1</kbd>–<kbd>5</kbd> Přepnout &nbsp; <kbd>←</kbd><kbd>→</kbd> Pohyb &nbsp; <kbd>Enter</kbd> Použít</span><span>成田 → 東京 &nbsp; ♡ &nbsp; Hubičkatour</span></div>
 </main>
-<script src="music.js"></script><script src="flight.js"></script><script src="departure.js"></script><script src="comedy.js"></script><script src="prologue.js"></script><script src="rail.js"></script><script src="night-map.js"></script><script src="night-model.js"></script><script src="night.js"></script><script src="journey.js"></script><script src="atm-boss-model.js"></script><script src="karate-audio.js"></script><script src="atm-boss.js"></script><script src="suica-check.js"></script><script src="sumo-model.js"></script><script src="sumo.js"></script><script src="game.js"></script>
+<script src="sumo-music.js"></script><script src="music.js"></script><script src="flight.js"></script><script src="departure.js"></script><script src="comedy.js"></script><script src="prologue.js"></script><script src="rail.js"></script><script src="night-map.js"></script><script src="night-model.js"></script><script src="night.js"></script><script src="journey.js"></script><script src="atm-boss-model.js"></script><script src="karate-audio.js"></script><script src="atm-boss.js"></script><script src="suica-check.js"></script><script src="sumo-model.js"></script><script src="sumo.js"></script><script src="party.js"></script><script src="game.js"></script>
 </body></html>

@@ -16,7 +16,7 @@ function confirmTakeoff(){
  speak('Tomáš','„Yes, captain! Jsem připraven!“',3200);jingle();
 }
 function advanceDeparture(dt){
- const f=flight,d=f?.departure;if(!d||$('#scenes').open||d.phase==='ready')return;
+ const f=flight,d=f?.departure;if(!d||($('#scenes').open||document.querySelector('#padGuide')?.open)||d.phase==='ready')return;
  d.elapsed+=dt;
  if(d.phase==='boarding'&&d.elapsed>=4.75){
   d.phase='captain';d.elapsed=0;$('#chapter').textContent='Kapitán na palubě';

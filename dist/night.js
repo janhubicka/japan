@@ -24,7 +24,7 @@ function nightWalk(m,amount,select,onNode){
  return total
 }
 function nightReverse(m){if(m.to!==null){[m.at,m.to]=[m.to,m.at];m.u=1-m.u}}
-function nightInput(){let x=0,y=0;for(const k of nightKeys){const v=nightKeyMap[k];if(v){x+=v[0];y+=v[1]}}const mag=Math.hypot(x,y);return mag?[x/mag,y/mag]:null}
+function nightInput(){let x=0,y=0;for(const k of nightKeys){const v=nightKeyMap[k];if(v){x+=v[0];y+=v[1]}}if(typeof partyNightDirection!=='undefined')for(const k of partyNightDirection){const v=nightKeyMap['arrow'+k];if(v){x+=v[0];y+=v[1]}}const mag=Math.hypot(x,y);return mag?[x/mag,y/mag]:null}
 function nightAlign(a,b,dir){let dx=b.x-a.x,dy=b.y-a.y,px=dx-dy,py=(dx+dy)*.51;return (px*dir[0]+py*dir[1])/Math.max(.001,Math.hypot(px,py))}
 function nightDirectionNext(at,dir){const options=nightN(at).links.map(l=>({to:l.to,dot:nightAlign(nightN(at),nightN(l.to),dir)})).sort((a,b)=>b.dot-a.dot);return options[0]?.dot>.12?options[0].to:null}
 function nightGoTo(n,target){
@@ -180,7 +180,7 @@ function nightInteract(){
 }
 function nightFx(n,p,kind,text,seconds=1.3){n.actionFx.push({x:p.x,y:p.y,kind,text,at:n.clock,until:n.clock+seconds});if(n.actionFx.length>25)n.actionFx.shift()}
 function nightDodgeAction(){
- const n=S.journey?.night;if(!n||n.phase!=='play'||!$('#modal').classList.contains('hidden')||$('#scenes').open||![0,1].includes(active))return false;
+ const n=S.journey?.night;if(!n||n.phase!=='play'||!$('#modal').classList.contains('hidden')||($('#scenes').open||(typeof document!=='undefined'&&document.querySelector('#padGuide')?.open))||![0,1].includes(active))return false;
  if(!nightTryDodge(n))return false;
  nightFx(n,nightPosition(n.mover),'dodge','ÚHYB!',.8);return true
 }
@@ -277,7 +277,7 @@ function refreshIsoControls(n){
  if(wait){wait.disabled=n.phase!=='play'||n.wait>0;wait.textContent=n.gap>23?'POČKAT · Výprava zaostává':'Počkat na ostatní'}
 }
 function tickIsoNight(n,dt){
- if(n.phase!=='play'||$('#scenes').open||!$('#modal').classList.contains('hidden')){nightKeys.clear();return}
+ if(n.phase!=='play'||($('#scenes').open||(typeof document!=='undefined'&&document.querySelector('#padGuide')?.open))||!$('#modal').classList.contains('hidden')){nightKeys.clear();return}
  dt=Math.min(.09,dt);n.clock+=dt;n.actionFx=n.actionFx.filter(e=>e.until>n.clock);
  const p0=nightPosition(n.mover);
  for(const group of n.crowds){

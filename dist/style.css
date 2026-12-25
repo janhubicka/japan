@@ -274,3 +274,17 @@ body.cover{background:#102b3c}
 #sumoControls:has(#sumo-drive) .sumo-hint{display:none}
 #sumoControls:has(#sumo-drive) button{width:100%;min-width:0;padding:10px 5px}
 @media(max-width:740px){#sumoControls:has(#sumo-drive){grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Local party controls and controller focus. */
+#partyMode:disabled{opacity:.78;cursor:default}
+.party-toggle,.pad-keyboard{border:1px solid #c6934d;background:#233f4d;color:#ffedc5;border-radius:7px;padding:8px 12px;font-weight:800;cursor:pointer}
+#partySummary{font-size:13px;margin:6px 0;color:inherit;line-height:1.3}
+#padHelp{font-size:15px}
+.pad-focus{outline:4px solid #ffd66b!important;outline-offset:3px!important;box-shadow:0 0 0 7px #1c344b,0 0 22px #ffd66b!important;z-index:3}
+#padInput,#padGuide{max-width:min(660px,92vw);max-height:88vh;overflow:auto;background:#fff0d6;color:#253f48;border:3px solid #a87d45;border-radius:14px;padding:22px;box-shadow:0 15px 70px #112c37aa}#padInput::backdrop,#padGuide::backdrop{background:#102737bb}
+#padGuide p,#padInput p{line-height:1.5;margin:9px 0}#padGuide button,#padInput button{padding:10px;border:1px solid #b8945f;border-radius:6px;background:#224859;color:#fff4d9;font-weight:800}#padKeys{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:14px 0}.pad-row{display:flex;gap:8px;flex-wrap:wrap}
+#flightControls [data-bank]{display:none}.party-mode #flightControls [data-bank]{display:block;background:#b7d8db;border-color:#416d82;color:#173b4c}
+.party-mode .boss-instruct{line-height:1.4}.party-p2{color:#ffe1a0;font-weight:800}
+@media(max-width:740px){#padHelp span{display:none}#partyMode{font-size:12px;padding:7px 4px}#padKeys{gap:4px}}
+.party-p2-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;flex-basis:100%;margin-top:5px}.party-p2-controls[hidden]{display:none}.party-p2-controls .party-p2-button{touch-action:none;user-select:none;background:#d7e8e4;color:#23495c;border:1px solid #6a9caa;border-radius:6px;padding:8px}.party-p2-controls .party-p2-button:active{background:#e8a153}
+#sumoControls:has(#sumo-drive) .party-p2-controls{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;margin:0}#sumoControls .party-p2-controls .party-p2-button{background:#d7e8e4;color:#23495c;border-color:#739eaa;font-size:clamp(11px,1.3vw,15px)}
+@media(max-width:740px){#sumoControls:has(#sumo-drive) .party-p2-controls{grid-template-columns:repeat(4,minmax(0,1fr))}}

@@ -22,17 +22,17 @@ const ATM_ATTACKS={
 };
 const atmClamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const atmSign=(v)=>v<0?-1:1;
-function newAtmDuel(seed=1,person=1){
+function newAtmDuel(seed=1,person=1,humanBoss=false){
  return {seed:(seed|0)||1,person,profile:ATM_FIGHTERS[person]||ATM_FIGHTERS[1],
- phase:'intro',time:0,total:0,remaining:ATM_ARENA.limit,result:null,accum:0,
+ humanBoss,bossHeld:{},bossQueue:[],phase:'intro',time:0,total:0,remaining:ATM_ARENA.limit,result:null,accum:0,
  p:{x:235,y:0,vy:0,face:1,hp:100,max:100,meter:0,attack:null,stun:0,knock:0,guard:false,crouch:false,walk:0,combo:0,comboTime:0,flash:0},
- b:{x:728,y:0,face:-1,hp:215,max:215,attack:null,stun:0,knock:0,guard:false,walk:0,wait:.75,turn:0,flash:0,enraged:false,guardKind:null,lastHit:null,repeat:0},
+ b:{x:728,y:0,face:-1,hp:humanBoss?125:215,max:humanBoss?125:215,attack:null,stun:0,knock:0,guard:false,walk:0,wait:.75,turn:0,flash:0,enraged:false,guardKind:null,lastHit:null,repeat:0},
  held:{},queue:[],projectiles:[],effects:[],audioEvents:[],event:0,lastEvent:null,hitstop:0,shake:0,remark:'BANKOMAT SE ROZČÍLIL!',remarkTime:3
  }
 }
 const ATM_ROSTER_DELAY=1.1;
 function atmRosterReady(d){return d.phase==='lost'&&d.time>=ATM_ROSTER_DELAY}
-function atmRematch(d,person,seed){return atmRosterReady(d)&&Number.isInteger(person)&&Object.hasOwn(ATM_FIGHTERS,person)?newAtmDuel(seed,person):null}
+function atmRematch(d,person,seed){return atmRosterReady(d)&&Number.isInteger(person)&&Object.hasOwn(ATM_FIGHTERS,person)?newAtmDuel(seed,person,d.humanBoss):null}
 function atmRand(d){d.seed=(Math.imul(d.seed,1664525)+1013904223)|0;return (d.seed>>>0)/4294967296}
 function atmStart(d){if(d.phase!=='intro')return false;d.phase='fight';d.time=0;d.remark='DO BOJE!';d.remarkTime=1.35;return true}
 function atmPress(d,key){
@@ -41,7 +41,9 @@ function atmPress(d,key){
  if(['jump','punch','kick','special'].includes(key))d.queue.push({key,ttl:.18});
 }
 function atmRelease(d,key){delete d.held[key]}
-function atmClear(d){d.held={};d.queue=[]}
+function atmBossPress(d,key){if(!d.humanBoss||d.phase!=='fight'||d.bossHeld[key])return;d.bossHeld[key]=true;if(ATM_ATTACKS[key])d.bossQueue.push({key,ttl:.24})}
+function atmBossRelease(d,key){delete d.bossHeld[key]}
+function atmClear(d){d.held={};d.queue=[];d.bossHeld={};d.bossQueue=[]}
 function atmEvent(d,kind,x,y,label){d.effects.push({kind,x,y,label,age:0});d.event++;d.lastEvent={kind,label};d.shake=Math.max(d.shake,kind==='special'?13:kind==='hit'?7:kind==='block'?3:0)}
 function atmSound(d,cue){d.audioEvents.push(cue);if(d.audioEvents.length>32)d.audioEvents.shift()}
 function atmEnd(d,result){d.phase=result;d.result=result;d.time=0;atmClear(d);d.p.attack=null;d.b.attack=null;d.p.guard=false;d.b.guard=false;d.p.crouch=false;d.projectiles=[];d.remark=result==='won'?'SUMIMASEN!':'BANKOMAT VÍTĚZÍ!';d.remarkTime=99;atmEvent(d,result,d.b.x,200,d.remark);atmSound(d,result==='won'?'surrender':'rage')}
@@ -59,7 +61,7 @@ function atmPlayerHit(d,a,m){
  if(dist<0||dist>m.reach*d.profile.reach||p.y>174)return false;
  a.spent=true;
  let damage=m.damage*d.profile.damage;
- if(b.guard&&a.kind===b.guardKind){damage=2;atmSound(d,'block');atmEvent(d,'block',b.x-dir*65,ATM_ARENA.floor-110,'KRYT!');p.meter=Math.min(100,p.meter+5);b.knock=dir*48;b.wait=Math.max(b.wait,.40)}
+ if(b.guard&&(d.humanBoss||a.kind===b.guardKind)){damage=2;atmSound(d,'block');atmEvent(d,'block',b.x-dir*65,ATM_ARENA.floor-110,'KRYT!');p.meter=Math.min(100,p.meter+5);b.knock=dir*48;b.wait=Math.max(b.wait,.40)}
  else{
   // Kicking cracks the cash drawer's guard; a committed heavy ATM attack has armor.
   if(b.guard){damage+=3;b.guard=false;b.guardKind=null}
@@ -67,7 +69,7 @@ function atmPlayerHit(d,a,m){
   if(b.attack&&b.attack.kind!=='charge'&&b.attack.kind!=='slam'&&b.attack.t<b.attack.wind*.58){b.attack=null;b.wait=.28}
   b.wait=Math.max(b.wait,.20);
   b.repeat=b.lastHit===a.kind?b.repeat+1:1;b.lastHit=a.kind;
-  if(b.repeat>=2&&a.kind!=='special'&&!b.attack){b.guard=true;b.guardKind=a.kind;b.wait=.72;b.repeat=0}
+  if(!d.humanBoss&&b.repeat>=2&&a.kind!=='special'&&!b.attack){b.guard=true;b.guardKind=a.kind;b.wait=.72;b.repeat=0}
   p.combo=p.comboTime>0?p.combo+1:1;p.comboTime=1.16;
   p.meter=Math.min(100,p.meter+m.meter*d.profile.energy);d.hitstop=a.kind==='special'?.075:.045;
   atmSound(d,a.kind);atmEvent(d,a.kind==='special'?'special':'hit',b.x-dir*63,ATM_ARENA.floor-(a.kind==='kick'?72:135),p.combo>1?p.combo+'× KOMBO!':a.kind==='special'?'KIAI!':a.kind==='kick'?'PRÁSK!':'BUM!');
@@ -114,7 +116,7 @@ function atmStep(d,dt){
  if(d.hitstop>0){d.hitstop=Math.max(0,d.hitstop-dt);return}
  const {p,b}=d;
  d.remaining=Math.max(0,d.remaining-dt);
- if(!d.remaining){atmEnd(d,'lost');return}
+ if(!d.remaining){atmEnd(d,d.humanBoss&&p.hp/p.max>b.hp/b.max?'won':'lost');return}
  for(const f of [p,b]){f.stun=Math.max(0,f.stun-dt);f.flash=Math.max(0,f.flash-dt);f.x+=f.knock*dt;f.knock*=Math.pow(.008,dt)}
  p.comboTime=Math.max(0,p.comboTime-dt);if(!p.comboTime)p.combo=0;
  const dx=(d.held.right?1:0)-(d.held.left?1:0);
@@ -141,7 +143,14 @@ function atmStep(d,dt){
  }
  if(!b.attack){
   b.face=atmSign(p.x-b.x);b.wait-=dt;
-  if(b.guard){if(b.wait<=0){b.guard=false;b.guardKind=null;b.wait=.14}}
+  if(d.humanBoss){
+   b.guard=!!d.bossHeld.guard&&!b.stun;
+   const move=(d.bossHeld.right?1:0)-(d.bossHeld.left?1:0);
+   if(!b.stun){b.x+=move*(b.guard?68:b.enraged?235:205)*dt;b.walk+=Math.abs(move)*dt*10;
+    if(!b.guard&&b.wait<=0&&d.bossQueue.length){atmBossAttack(d,d.bossQueue.shift().key)}
+   }
+   d.bossQueue=d.bossQueue.filter(a=>(a.ttl-=dt)>0);
+  }else if(b.guard){if(b.wait<=0){b.guard=false;b.guardKind=null;b.wait=.14}}
   else if(!b.stun){
    const dist=Math.abs(p.x-b.x);
    if(dist>153){const speed=b.enraged?178:138;b.x+=b.face*speed*dt;b.walk+=dt*9}
@@ -184,4 +193,4 @@ function atmTick(d,dt){
  d.accum+=Math.max(0,Math.min(.15,dt));
  while(d.accum>=1/60){d.accum-=1/60;atmStep(d,1/60)}
 }
-if(typeof module!=='undefined')module.exports={ATM_ARENA,ATM_FIGHTERS,ATM_STRIKES,ATM_ATTACKS,newAtmDuel,atmRosterReady,atmRematch,atmStart,atmPress,atmRelease,atmClear,atmTick}
+if(typeof module!=='undefined')module.exports={ATM_ARENA,ATM_FIGHTERS,ATM_STRIKES,ATM_ATTACKS,newAtmDuel,atmRosterReady,atmRematch,atmStart,atmPress,atmRelease,atmClear,atmTick,atmBossPress,atmBossRelease}

@@ -14,7 +14,7 @@ function beginSumo(stage){
  if(stage===8){s.mode='museum';s.phase='ready';s.time=0;s.note=''}
  if(stage===9)sumoStartBroth(s);
  if(stage===10)sumoStartFood(s)
- if(stage===11)sumoStartFight(s,Math.min(s.bouts,2))
+ if(stage===11)sumoStartFight(s,Math.min(s.bouts,2),typeof partyMode!=='undefined'&&partyMode)
  if(stage===12){s.mode='victory';s.phase='done';s.time=0}
  update();sumoControls();setHot();
  if(stage===8)openModal('Druhý den · 両国 Rjógoku','Dnes nás čeká Edo-Tokyo Museum ve čtvrti sumó. Honza chtěl na ranní trénink…','Eva: „Honzo, trénink už skončil.“<br>Honza: „Nevadí. Půjdu se připravit do restaurace. Pak přijde na řadu můj vlastní trénink!“',[{label:'Vyrazit do Rjógoku',primary:true,action:()=>{closeModal();s.phase='play';s.time=0;sumoControls()}}],'',false);
@@ -23,13 +23,14 @@ function beginSumo(stage){
  if(stage===11)sumoFightBrief(s);
 }
 function sumoFightBrief(s){
+ if(s.versus){openModal('Dóhjó · PARTY P1 × P2','Kolo '+(s.opponent+1)+'/3 · Honza proti '+s.op.name+'. Výsledek série rozhodne o šampionovi.','P1 WASD, J tlak, K mawashi/hod, U podmet, L zapřít, I boty. P2 šipky, N tlak, M mawashi/hod, , podmet, . zapřít. Na gamepadech: páčka krok, X tlak, Y mawashi/hod, B podmet, LB zapřít. Počkejte na HAKKEYOI! Vychylte soupeřovo těžiště a vykročte do strany, pak teprve házejte.',[{label:'Na dóhjó!',primary:true,action:()=>{closeModal();s.phase='play';sumoControls()}}],'',false);return}
  openModal('Dóhjó · '+s.op.name,'Zápas '+(s.opponent+1)+'/3. '+(s.fear>.45?'Soupeř se třese před obřím Honzou!':s.power<25?'Hubený Honza má rychlost jako český sumista Takanoyama. Vyhraj technikou!':'Síla i obratnost rozhodují. Vytlač nebo poval soupeře.'),
  'Počkej na <b>HAKKEYOI!</b> · <b>W A S D / šipky</b> krok všemi směry. Drž <b>J</b> pro souvislé tlačení, ne údery! <b>L</b> = zapřít se, při cizím úchopu přidej krok stranou. <b>K</b> uchop mawashi v otevřeném postoji; nejprve táhni zpět a pak krokem do strany vychyl soupeře. Až se rozsvítí HOD, stiskni K znovu. <b>U</b> podmet v oslabené rovnováze. <b>I</b> obuj kovové boty. Šetři výdrž!',
  [{label:'Připravit se k zápasu',primary:true,action:()=>{closeModal();s.phase='play';sumoControls()}}],'',false)
 }
 function sumoTask(){
  const s=sumoState();
- return ({8:['Druhý den v Rjógoku','Navštivte Edo-Tokyo Museum. Honza má nový plán.'],9:['Chytej chanko-nabe!','Pohyb A D / šipky, mezerník sprint. Sleduj křik a dráhu misky.'],10:['Poraz soupeře u stolu','Mezerník po odkrytí tácku. Nenech se oklamat zeleninou!'],11:['Sumó turnaj · '+(s?.opponent+1||1)+'/3','WASD krok · drž J tlak · L zapři se · K mawashi/hod · U podmet.'],12:['Honza, šampion Rjógoku!','Výprava slaví nečekané vítězství.']})[S.stage]||['Rjógoku','Sumó']
+ return ({8:['Druhý den v Rjógoku','Navštivte Edo-Tokyo Museum. Honza má nový plán.'],9:['Chytej chanko-nabe!','Pohyb A D / šipky, mezerník sprint. Sleduj křik a dráhu misky.'],10:['Poraz soupeře u stolu','Mezerník po odkrytí tácku. Nenech se oklamat zeleninou!'],11:['Sumó turnaj · '+(s?.opponent+1||1)+'/3','WASD krok · drž J tlak · L zapři se · K mawashi/hod · U podmet.'],12:[s?.versus?(s.partyWins[0]>s.partyWins[1]?'P1 Honza, šampion!':'P2, šampion!'):'Honza, šampion Rjógoku!','Výprava slaví nečekané vítězství.']})[S.stage]||['Rjógoku','Sumó']
 }
 function sumoInventory(){const s=sumoState();return !s?[]:['💪 Sumó síla '+s.power,'🍜 '+s.broths+' misek','🏆 '+s.bouts+'/3']}
 function sumoMoment(kind){
@@ -49,8 +50,12 @@ function sumoControls(){
  if(s.mode==='museum')b('Do restaurace Chanko',()=>travel(9));
  else if(s.mode==='broth'){b('◀ A / ←',null,'left');b('Mezerník · Sprint',()=>sumoMoment('dash'));b('D / → ▶',null,'right')}
  else if(s.mode==='food')b('MEZERNÍK · SNÍST!',()=>sumoMoment('eat')).classList.add('sumo-eat');
- else if(s.mode==='fight'){b('◀ A',null,'left');b('D ▶',null,'right');b('▲ W',null,'up');b('▼ S',null,'down');b('J · TLAK',null,'drive').id='sumo-drive';b('K · Mawashi',()=>sumoMoment('grapple')).id='sumo-grip';b('U · Podmet',()=>sumoMoment('sweep')).id='sumo-sweep';b('L · Zapřít',null,'guard');b('I · Boty',()=>sumoMoment('boots')).id='sumo-boots'}
- else b('Znovu do Rjógoku',()=>{S.sumo=newSumo(Date.now());travel(8)});
+ else if(s.mode==='fight'){if(s.versus)info.textContent='P1 WASD/J K U L I · P2 šipky/N M , .';b('◀ A',null,'left');b('D ▶',null,'right');b('▲ W',null,'up');b('▼ S',null,'down');b('J · TLAK',null,'drive').id='sumo-drive';b('K · Mawashi',()=>sumoMoment('grapple')).id='sumo-grip';b('U · Podmet',()=>sumoMoment('sweep')).id='sumo-sweep';b('L · Zapřít',null,'guard');b('I · Boty',()=>sumoMoment('boots')).id='sumo-boots'}
+ if(s.mode==='fight'&&s.versus&&typeof partyTouchButton==='function'){const group=document.createElement('div');group.className='party-p2-controls';root.append(group);
+  for(const [label,key] of [['P2 ◀','left'],['P2 ▶','right'],['P2 ▲','up'],['P2 ▼','down'],['P2 tlak','x'],['P2 kryt','lb']])partyTouchButton(group,label,key);
+  partyTouchButton(group,'P2 mawashi','y',()=>sumoAttack(s,'grapple',false));partyTouchButton(group,'P2 podmet','b',()=>sumoAttack(s,'sweep',false));
+ }
+ if(s.mode==='victory')b('Znovu do Rjógoku',()=>{S.sumo=newSumo(Date.now());travel(8)});
 }
 function sumoKey(e){
  if(S.stage<8||!S.sumo)return false;
@@ -76,6 +81,7 @@ function sumoResult(s){
  }else if(s.mode==='food'){
   jingle();openModal('Bitva o tácky skončila!', 'Honza byl u jídla první '+s.foodScore+'× z '+s.deck.length+'.','Ema: „Tati, brokolice je tajná zmenšovací magie!“<br>Herní sumó síla: <b>'+s.power+'</b>.',[{label:'Do sumó arény',primary:true,action:()=>travel(11)},{label:'Zopakovat tácky',action:()=>travel(10)}],'',false)
  }else if(s.mode==='fight'){
+  if(s.versus){const name=s.winner==='player'?'P1 Honza':'P2 '+s.op.name;jingle();openModal(name+' vítězí!',s.finishTechnique||'Rozhodnutí rozhodčího','Skóre série: <b>'+s.partyWins[0]+' : '+s.partyWins[1]+'</b>.',[{label:s.bouts>=3?'Oslavit šampiona':'Další kolo',primary:true,action:()=>travel(s.bouts>=3?12:11)}],'',false);return}
   if(s.winner==='player'){jingle();openModal('勝ち！ Vítězství!',s.op.name+(s.fall?' padl na dohjó. '+s.finishTechnique:s.finishTechnique?' · '+s.finishTechnique:' opustil kruh.')+' Výprava jásá!','Eva: „Tohle nebylo v plánu výletu!“<br>Hugo: „A boty fungovaly?“',[{label:s.bouts>=3?'Oslavit titul':'Další zápasník',primary:true,action:()=>travel(s.bouts>=3?12:11)}],'',false)}
   else{danger();openModal('負け！ Porážka!',s.op.name+' vyhrál'+(s.finishTechnique?' ('+s.finishTechnique+')':'')+'. Honza dostává další pokus.','Tomáš: „Vývar je dobrý, ale nesmíš zapomenout na kryt!“',[{label:'Odveta',primary:true,action:()=>travel(11)},{label:'Trénovat znovu u tácků',action:()=>{s.bouts=0;travel(10)}}],'',false)}
  }
@@ -397,11 +403,11 @@ function sumoDrawBoutFighters(s){
   }
  }
  if(s.grip&&!s.fall){
-  const g=s.grip,owner=g.owner==='player',msg=owner?(sumoCanThrow(s)?'TEĎ K · UWATENAGE':sumoCanTrip(s)?'TEĎ U · SOTOGAKE':g.pullLoad<.38?'MAWASHI · TÁHNI ZPĚT':g.turnLoad<.44?'MAWASHI · KROK DO STRANY':'MAWASHI · VYCHYL TĚŽIŠTĚ'):'SOUPEŘ DRŽÍ PÁS · L + krok stranou';
+  const g=s.grip,owner=g.owner==='player',msg=owner?(sumoCanThrow(s)?'TEĎ K · UWATENAGE':sumoCanTrip(s)?'TEĎ U · SOTOGAKE':g.pullLoad<.38?'MAWASHI · TÁHNI ZPĚT':g.turnLoad<.44?'MAWASHI · KROK DO STRANY':'MAWASHI · VYCHYL TĚŽIŠTĚ'):s.versus?(sumoCanThrow(s,false)?'P2 M · UWATENAGE':sumoCanTrip(s,false)?'P2 , · SOTOGAKE':'P2 MAWASHI · táhni a vykroč stranou'):'SOUPEŘ DRŽÍ PÁS · L + krok stranou';
   round(c,405,211,470,40,8,owner?'#1e644f':'#904f3b','#f3d09a',2);txt(c,msg,640,237,17,'#fff0c8',900,'center');
   round(c,459,258,362,9,4,'#193644','#c6a674',1);round(c,459,258,362*sumoClamp(owner?g.tension/1.35:g.escape,0,1),9,4,'#ffcb71');
  }else if(!s.fall&&!s.ringOut&&s.start===0){
-  const msg=s.intent.kind==='wind'?'TLAK PŘIJDE · PŘIPRAV POSTOJ':s.intent.kind==='drive'?'YOTSU / OSHI · NÁPOR':s.intent.kind==='grip'?'SOUPEŘ HLEDÁ PÁS':s.intent.kind==='recover'?'OTEVŘENÝ POSTOJ · VYUŽIJ HO':s.intent.kind==='trip'?'SOUPEŘ CHYSTÁ PODMET':s.intent.kind==='throw'?'SOUPEŘ MĚNÍ TĚŽIŠTĚ':s.intent.kind==='brace'?'SOUPEŘ SE ZAPŘEL':s.intent.kind==='feint'?'FINTA · POZOR NA MAWASHI':'KROK DO KONTAKTU';
+  const msg=s.versus?'P1 × P2 · VYTLAČ NEBO POVAL':s.intent.kind==='wind'?'TLAK PŘIJDE · PŘIPRAV POSTOJ':s.intent.kind==='drive'?'YOTSU / OSHI · NÁPOR':s.intent.kind==='grip'?'SOUPEŘ HLEDÁ PÁS':s.intent.kind==='recover'?'OTEVŘENÝ POSTOJ · VYUŽIJ HO':s.intent.kind==='trip'?'SOUPEŘ CHYSTÁ PODMET':s.intent.kind==='throw'?'SOUPEŘ MĚNÍ TĚŽIŠTĚ':s.intent.kind==='brace'?'SOUPEŘ SE ZAPŘEL':s.intent.kind==='feint'?'FINTA · POZOR NA MAWASHI':'KROK DO KONTAKTU';
   round(c,430,211,420,39,7,'#253f41e8','#dfc18d',2);txt(c,msg,640,237,16,'#ffe9b9',850,'center');
  }
  if(s.start>0){round(c,475,234,330,66,8,'#243b43ed','#f0c991',3);txt(c,'仕切り · ŠIKIRI',640,260,20,'#ffdfa7',950,'center');txt(c,s.start>.75?'Připrav se…':'Počkej na HAKKEYOI!',640,283,16,'#fff1d2',800,'center')}
@@ -443,29 +449,30 @@ function sumoDrawRing(s){
   else{for(const dx of [-17,17]){round(c,d.x+dx-16,y-13,32,26,6,'#a7c3ca','#2f4957',3);round(c,d.x+dx-17,y+5,34,8,3,'#466674','#2f4957',2)}sumoBubble(d.x,y-28,'I · OBUJ BOTY',170)}
  }
  sumoDrawBoutFighters(s);
- sumoBanner('相撲 · SOUBOJ NA DÓHJÓ','Kruhové dohjó · '+s.op.name+' · '+s.op.tag,Math.ceil(s.clock)+' s');
- sumoMeter(22,103,290,p.stamina,100,'HONZA · VÝDRŽ','#98cf91');
- sumoMeter(968,103,290,e.stamina,100,s.op.name.toUpperCase(),'#d77b68');
+ sumoBanner(s.versus?'相撲 · P1 × P2':'相撲 · SOUBOJ NA DÓHJÓ','Kruhové dohjó · '+s.op.name+' · '+(s.versus?'SKÓRE '+s.partyWins.join(' : '):s.op.tag),Math.ceil(s.clock)+' s');
+ sumoMeter(22,103,290,p.stamina,100,s.versus?'P1 HONZA · VÝDRŽ':'HONZA · VÝDRŽ','#98cf91');
+ sumoMeter(968,103,290,e.stamina,100,(s.versus?'P2 ':'')+s.op.name.toUpperCase(),'#d77b68');
  sumoMeter(22,151,290,p.balance,100,'ROVNOVÁHA','#78bdb8');sumoMeter(968,151,290,e.balance,100,'ROVNOVÁHA','#d7bb78');
  round(c,451,109,378,39,6,'#173749e8','#d2b47d',2);txt(c,'ZÁPAS '+(s.opponent+1)+'/3 · SÍLA '+s.power+(p.boots?' · BOTY '+Math.ceil(p.boots)+'s':''),640,135,17,'#ffdf9a',900,'center');
  if(s.noteTime>0){round(c,350,658,580,40,9,'#193948ed','#d3b17e',2);txt(c,s.note,640,684,s.note.length>38?15:20,'#fff0ce',850,'center')}
 }
 function sumoDrawVictory(s){
- sumoDrawBackground('victory');sumoBanner('優勝 · HONZA VÍTĚZEM TURNAJE','Rjógoku • zmeškaný trénink, nečekaný titul','3 / 3');
+ sumoDrawBackground('victory');sumoBanner(s.versus?'優勝 · '+(s.partyWins[0]>s.partyWins[1]?'P1 HONZA':'P2 SOUPEŘ')+' VÍTĚZEM':'優勝 · HONZA VÍTĚZEM TURNAJE','Rjógoku • '+(s.versus?'Skóre '+s.partyWins.join(' : '):'zmeškaný trénink, nečekaný titul'),'3 / 3');
  for(let i=1;i<5;i++){const p=people[i],x=130+(i-1)*320;p.flip=1;drawPerson(c,p,x,540-Math.max(0,Math.sin(t*6+i))*28,p.scale*1.1,0,false)}
- sumoWrestler(c,642,600,1.75,{honza:true,big:sumoPowerSize(s),color:'#4b6d8d',bow:Math.sin(t*2)*.07});
+ sumoWrestler(c,642,600,1.75,{honza:!s.versus||s.partyWins[0]>s.partyWins[1],big:s.versus&&s.partyWins[1]>s.partyWins[0]?1.7:sumoPowerSize(s),color:s.versus&&s.partyWins[1]>s.partyWins[0]?'#9b5042':'#4b6d8d',bow:Math.sin(t*2)*.07});
  round(c,559,335,164,50,5,'#b63f31','#f1c97d',3);txt(c,'横綱 · ŠAMPION',640,367,19,'#fff0c3',900,'center');
  for(let i=0;i<96;i++){const x=(i*173+Math.sin(t+i)*50)%W,y=(i*137+t*(66+i%7*17))%H;c.save();c.translate(x,y);c.rotate(t*2+i);c.fillStyle=['#ffd075','#da705c','#9ac6a0','#fff2c3'][i%4];c.fillRect(-6,-3,12,6);c.restore()}
  sumoBubble(642,250,'„A muzeum stihneme zítra?“',410)
 }
 function drawSumo(now,dt){
  const s=sumoState();if(!s)return;
- const allowed=s.phase==='play'&&!$('#scenes').open&&$('#modal').classList.contains('hidden')&&!document.hidden;
+ const allowed=s.phase==='play'&&!$('#scenes').open&&!document.querySelector('#padGuide')?.open&&$('#modal').classList.contains('hidden')&&!document.hidden;
  if(allowed){dt=Math.min(.055,dt);const held={left:sumoHeld.has('left')||[...sumoTouch.values()].includes('left'),right:sumoHeld.has('right')||[...sumoTouch.values()].includes('right'),guard:sumoHeld.has('guard')||[...sumoTouch.values()].includes('guard'),drive:sumoHeld.has('drive')||[...sumoTouch.values()].includes('drive'),up:sumoHeld.has('up')||[...sumoTouch.values()].includes('up'),down:sumoHeld.has('down')||[...sumoTouch.values()].includes('down')};
+  if(typeof partyWrestling==='function'){const pad=partyWrestling(0);for(const k of Object.keys(pad))held[k]||=pad[k];if(held.left||held.right)sumoTarget=null}
   if(s.mode==='museum'){s.time+=dt}
   else if(s.mode==='broth')sumoBrothTick(s,dt,held,sumoTarget);
   else if(s.mode==='food')sumoFoodTick(s,dt);
-  else if(s.mode==='fight')sumoFightTick(s,dt,held);
+  else if(s.mode==='fight')sumoFightTick(s,dt,held,s.versus&&typeof partyWrestling==='function'?partyWrestling(1):null);
  }
  if(s.mode==='museum')sumoDrawMuseum(s);else if(s.mode==='broth')sumoDrawBroth(s);else if(s.mode==='food')sumoDrawFood(s);else if(s.mode==='fight')sumoDrawRing(s);else sumoDrawVictory(s);
  if(s.events.length){const es=s.events.splice(0);for(const ev of es){if(ev.kind==='catch')play(680,.13,'triangle');if(ev.kind==='throw')play(355,.08,'triangle');if(ev.kind==='reveal')play(820,.11,'triangle');if(ev.kind==='hit')play(102,.18,'triangle',.09);if(ev.kind==='grip')play(182,.08,'triangle',.04);if(ev.kind==='start')play(310,.15,'triangle',.07);if(ev.kind==='miss'&&s.mode==='food')play(220,.13,'triangle')}}

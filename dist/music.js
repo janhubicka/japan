@@ -102,8 +102,9 @@ const music=(()=>{
   if(i%2===0||rush&&i%4===3)drum(when,false,i%4===2?.046:.022,i===14?.13:.047,7500);
   beat++;next+=d
  }
- function sync(){const gain=sound&&!S.rhythmQuiet&&!S.atmFightMusic?.48:0;if(bus&&lastGain!==gain){lastGain=gain;bus.gain.setTargetAtTime(gain,ctx.currentTime,.018)}}
- function pump(){sync();if(S.rhythmQuiet||S.atmFightMusic){next=ctx.currentTime+.035;return}if(next<ctx.currentTime)next=ctx.currentTime+.03;while(next<ctx.currentTime+.14)step(next)}
+ let sceneTrackPlaying=false;
+ function sync(){sceneTrackPlaying=typeof sumoMusic!=='undefined'&&sumoMusic.sync();const gain=sound&&!S.rhythmQuiet&&!S.atmFightMusic&&!sceneTrackPlaying?.48:0;if(bus&&lastGain!==gain){lastGain=gain;bus.gain.setTargetAtTime(gain,ctx.currentTime,.018)}}
+ function pump(){sync();if(S.rhythmQuiet||S.atmFightMusic||sceneTrackPlaying){next=ctx.currentTime+.035;return}if(next<ctx.currentTime)next=ctx.currentTime+.03;while(next<ctx.currentTime+.14)step(next)}
  function toggle(){
   if(!bus){
    ctx=audio??=new AudioContext();bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination);

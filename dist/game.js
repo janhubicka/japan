@@ -34,7 +34,7 @@ function reset(preserveProfile=false){
  S={stage:0,passes:[],cash:[],suica:0,adultCards:0,childCards:0,verificationRequested:false,payReady:null,age:false,window:false,language:false,cleaned:false,reserved:[],extra:[],away:[],late:false,seconds:0,landed:false,phase:'intro',moves:0};
  resetPassport(preserveProfile);S.profile=passportProfile?.id??null;started=false;active=passportProfile?.id??0;walking=null;startTime=performance.now();sceneStart=startTime;
  people.forEach((p,i)=>{p.x=350+i*115;p.target=p.x;p.y=565;p.flip=1});
- $('#modal').classList.add('hidden');$('#heat').classList.add('hidden');$('#speech').classList.add('hidden');$('#toast').classList.remove('visible');$('#hotspots').innerHTML='';update();
+ $('#modal').classList.add('hidden');$('#heat').classList.add('hidden');$('#speech').classList.add('hidden');$('#toast').classList.remove('visible');$('#hotspots').innerHTML='';update();partyModeUI();
 }
 function play(freq=420,dur=.11,type='sine',vol=.04){
  if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(vol,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+dur)}catch(e){}
@@ -204,7 +204,7 @@ function waitTrain(){if(!S.rhythm){memoryGame();return}if(S.cleaned){travel(5);b
  setTimeout(()=>{if(current!==S)return;if(S.stage!==4){trainWait=false;return}S.train='cleaning';sceneStart=performance.now();speak('Eva','„Všichni se uklonili a teď uklízejí celý vlak. To je choreografie!“');jingle();setTimeout(()=>{if(current!==S)return;if(S.stage!==4){trainWait=false;return}S.train='ready';S.cleaned=true;trainWait=false;update();setHot();speak('Ema','„Dveře se otevřely. A všechna sedadla se otočila najednou!“');},4200)},2600)
 }
 function formatClock(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
-function beginTimer(){if(timer)clearInterval(timer);$('#heat').classList.remove('hidden');S.seconds=reservationTime();$('#clock').textContent=formatClock(S.seconds);timer=setInterval(()=>{if($('#scenes').open)return;if(S.stage!==5||S.late){clearInterval(timer);return}S.seconds--;$('#clock').textContent=formatClock(S.seconds);if($('#remaining'))$('#remaining').textContent=$('#clock').textContent;if(S.seconds<=10){$('#heat').style.background=S.seconds%2?'#e65337':'#a52e32';play(680,.06,'square',.025)}if(S.seconds<=0){clearInterval(timer);timer=null;closeModal();if(S.reserved.length===3)departFirst();else{S.retries=(S.retries||0)+1;S.reserved=[];walking=null;update();setHot();briefing(true)}}},1000)}
+function beginTimer(){if(timer)clearInterval(timer);$('#heat').classList.remove('hidden');S.seconds=reservationTime();$('#clock').textContent=formatClock(S.seconds);timer=setInterval(()=>{if($('#scenes').open||$('#padGuide').open)return;if(S.stage!==5||S.late){clearInterval(timer);return}S.seconds--;$('#clock').textContent=formatClock(S.seconds);if($('#remaining'))$('#remaining').textContent=$('#clock').textContent;if(S.seconds<=10){$('#heat').style.background=S.seconds%2?'#e65337':'#a52e32';play(680,.06,'square',.025)}if(S.seconds<=0){clearInterval(timer);timer=null;closeModal();if(S.reserved.length===3)departFirst();else{S.retries=(S.retries||0)+1;S.reserved=[];walking=null;update();setHot();briefing(true)}}},1000)}
 function reserve(){
  if(S.late){if(!requireChar([0,2],'„Vy ostatní už jste ve vlaku.“'))return;if(S.extra.includes(active)){toast('Tato místenka už je koupená.');return}reservationMenu(true);return}
  if(!requireChar([1,3,4],'„Honza studuje původní japonský návod a Tomáš má pomalejší automat. Eva, Hugo nebo Ema musí jednat!“'))return;
@@ -350,7 +350,7 @@ function tokyo(){
  }
 }
 function render(now){
- t=now/1000;const elapsed=Math.max(0,Math.min(.25,(now-last)/1000||.016));let dt=Math.min(.075,elapsed);last=now;
+ t=now/1000;const elapsed=Math.max(0,Math.min(.25,(now-last)/1000||.016));let dt=Math.min(.075,elapsed);last=now;partyFrame(now);
  c.clearRect(0,0,W,H);
  if(started&&S.stage>=8){drawSumo(now,elapsed);requestAnimationFrame(render);return}
  if(!started){if(passportProfile&&!passportStampTimer){printScene('cover');petals()}else drawCheckpoint()}else if(S.stage===0)drawFlight(elapsed);
@@ -385,6 +385,7 @@ setupPassport();
 setupFlight();
 setupIsoNight();
 setupSumo();
+setupParty();
 art.cast.addEventListener('load',update);
 $('#sound').onclick=music;
 $('#restart').onclick=()=>{if(confirm('Začít celou epizodu znovu?')){clearInterval(timer);trainWait=false;reset()}};

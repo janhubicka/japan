@@ -17,7 +17,7 @@ function startAtmBoss(label,msg){
  dialog.hidden=true;modal.append(panel);dialogClose=false;$('#speech').classList.add('hidden');
  S.atmBossAttempts=(S.atmBossAttempts||0)+1;
  const seed=(S.atmBossAttempts*7919+Math.floor(Math.random()*65535))|0;
- atmBoss={panel,dialog,session:S,person:active,customer:active,round:1,losses:[],choice:label,message:msg,seed,duel:newAtmDuel(seed,active),last:performance.now(),signature:'',paused:false,keys:new Set(),touch:new Map()};
+ atmBoss={panel,dialog,session:S,person:active,customer:active,round:1,losses:[],choice:label,message:msg,seed,duel:newAtmDuel(seed,active,typeof partyMode!=='undefined'&&partyMode),last:performance.now(),signature:'',paused:false,keys:new Set(),touch:new Map()};
  for(const b of panel.querySelectorAll('[data-move]')){
   b.onpointerdown=e=>{if(!atmBoss||b.disabled)return;e.preventDefault();b.setPointerCapture(e.pointerId);atmBoss.touch.set(e.pointerId,b.dataset.move);bossInputSync()};
   for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,e=>{if(!atmBoss)return;atmBoss.touch.delete(e.pointerId);bossInputSync()});
@@ -32,6 +32,7 @@ function startAtmBoss(label,msg){
   const id=Math.floor(x/192);
   if(id>=0&&id<5&&y>=101&&y<=484&&Math.abs(x-(96+id*192))<=88)bossSelect(id)
  });
+ if(atmBoss.duel.humanBoss&&typeof partyTouchButton==='function'){const controls=document.createElement('div');controls.className='party-p2-controls';panel.querySelector('.boss-actions').after(controls);for(const [label,key] of [['P2 ◀','left'],['P2 ▶','right'],['Razítko','x'],['Převod','y'],['Mince','b'],['Účtenka','a'],['Kryt','lb'],['Storno','rb']])partyTouchButton(controls,label,key)}
  S.atmFightMusic=true;music.sync();karateAudio.sync();
  panel.querySelector('.boss-main').onclick=bossMain;bossControls(true);panel.querySelector('.boss-main').focus();
 }
@@ -42,6 +43,7 @@ function bossClear(){if(!atmBoss)return;atmBoss.keys.clear();atmBoss.touch.clear
 function bossInputSync(){
  const q=atmBoss;if(!q)return;
  const pressed=new Set([...q.keys].map(k=>bossKeys[k]));for(const key of q.touch.values())pressed.add(key);
+ if(typeof partyAtmP1==='function')for(const [k,v] of Object.entries(partyAtmP1()))if(v)pressed.add(k);
  for(const [key] of bossKeySlots){if(pressed.has(key))atmPress(q.duel,key);else atmRelease(q.duel,key)}
 }
 function bossSelect(person){
@@ -55,7 +57,7 @@ function bossMain(){
  const q=atmBoss;if(!q)return;const d=q.duel;
  if(q.paused){q.paused=false;q.last=performance.now();bossControls(true);karateAudio.sync(true);return}
  if(d.phase==='intro'){atmStart(d);q.last=performance.now();bossControls(true);karateAudio.sync(true);return}
- if(d.phase==='lost')return;
+ if(d.phase==='lost'){if(d.humanBoss&&atmRosterReady(d)){stopAtmBoss();dialogClose=true;const m=$('#modal .msg');if(m)m.textContent='P2 vyhrál. Bankomat se vítězoslavně uklání. Zkuste správnou volbu nebo odvetu!';active=q.customer;update()}return}
  if(d.phase==='won'&&d.time>=.9){
   S.atmBossWins=(S.atmBossWins||0)+1;stopAtmBoss();dialogClose=true;
   const m=$('#modal .msg');if(m)m.textContent='Bankomat se vzdal a hluboce uklonil. Zkuste to znovu – '+q.message;
@@ -93,11 +95,12 @@ function bossControls(force=false){
  if(force||q.signature!==sig){q.signature=sig;
   const text=q.panel.querySelector('.boss-instruct');
   text.textContent=q.paused?'Pauza · P / Enter pro pokračování':d.phase==='intro'?'Pohyb A D / šipky, W skok, S dřep. J úder, K kop, L kryt, I Kiai!':d.phase==='lost'?(roster?'Kdo se odváží teď? Vyber 1–5.':'Bankomat vyhrál. Všichni ztuhli strachy.'):d.phase==='won'?'VÍTĚZSTVÍ! „Sumimasen!“ Bankomat se uklání.':d.b.enraged?'REŽIM BEZ LIMITU! Pozor na rychlejší výpady.':'Skákej přes mince, přikrč se pod účtenkou. Útoč zblízka!';
-  const main=q.panel.querySelector('.boss-main');main.hidden=d.phase==='lost'||d.phase==='fight'&&!q.paused;main.disabled=d.phase==='won'&&d.time<.9;
-  main.textContent=q.paused?'Pokračovat':d.phase==='won'?'Zpět k bankomatu':'Do boje!';
-  q.panel.querySelector('.boss-round').textContent='空手 · KOLO '+q.round;
+  const main=q.panel.querySelector('.boss-main');main.hidden=d.phase==='lost'&&!d.humanBoss||d.phase==='fight'&&!q.paused;main.disabled=d.phase==='won'&&d.time<.9||d.phase==='lost'&&!roster;
+  if(d.humanBoss)text.textContent=d.phase==='intro'?'P1 cestovatel: WASD, J K L I · P2 bankomat: šipky, N razítko, M převod, , mince, . kryt, Enter účtenka, / storno.':d.phase==='fight'?'P1 vs P2 · vyhraj technikou, načasováním a krytem.':d.phase==='lost'?'P2 BANKOMAT VÍTĚZÍ! Odveta nebo zpět k výběru.':'P1 VÍTĚZÍ! Bankomat se uklání.';
+  main.textContent=q.paused?'Pokračovat':(d.phase==='won'||d.phase==='lost')?'Zpět k bankomatu':'Do boje!';
+  q.panel.querySelector('.boss-round').textContent=(d.humanBoss?'P1 × P2 · ':'空手 · ')+'KOLO '+q.round;
   q.panel.classList.toggle('roster-active',roster);
-  q.panel.querySelector('.boss-actions').hidden=roster;
+  q.panel.querySelector('.boss-actions').hidden=roster;const second=q.panel.querySelector('.party-p2-controls');if(second)second.hidden=roster||d.phase!=='fight'||q.paused;
   const list=q.panel.querySelector('.boss-roster');list.hidden=!roster;
   if(roster){for(const b of list.querySelectorAll('[data-fighter]')){
    b.classList.toggle('last-fighter',Number(b.dataset.fighter)===q.person);
@@ -377,7 +380,7 @@ function drawAtmBoss(now){
  g.restore();
  // Arcade HUD independent of camera shake.
  round(g,14,10,389,86,6,'#142d3dea','#c6a066',2);round(g,557,10,389,86,6,'#142d3dea','#c6a066',2);
- txt(g,people[q.person].name.toUpperCase(),27,33,20,'#fff2ce',950);txt(g,'ROZČÍLENÝ ATM',933,33,20,b.enraged?'#ff9970':'#fff2ce',950,'right');
+ txt(g,(d.humanBoss?'P1 · ':'')+people[q.person].name.toUpperCase(),27,33,20,'#fff2ce',950);txt(g,d.humanBoss?'P2 · BANKOMAT':'ROZČÍLENÝ ATM',933,33,20,b.enraged?'#ff9970':'#fff2ce',950,'right');
  bossHealth(g,29,44,359,p,'#81c4a0');bossHealth(g,572,44,359,b,b.enraged?'#e65337':'#e59654',true);
  txt(g,Math.ceil(p.hp)+' / 100',30,86,12,'#e8e1c0',800);txt(g,Math.ceil(b.hp)+' / '+b.max,931,86,12,'#e8e1c0',800,'right');
  round(g,418,12,124,80,7,'#ba8144','#302f2e',3);txt(g,'ČAS',480,33,12,'#2b363b',900,'center');txt(g,String(Math.ceil(d.remaining)).padStart(2,'0'),480,78,43,d.remaining<10?'#811e1c':'#fff0c8',950,'center');
