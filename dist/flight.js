@@ -88,7 +88,7 @@ function steer(dir){
 function setupFlight(){
  let code='';
  const picker=$('#scenes');
- for(const [id,title] of ['Titulní obrazovka','Bouře','Přistání','Pasová kontrola','Bankomat','Mapa tratí','Suica','Znělka','Úklid vlaku','Místenky','Další vlak','Skyliner · dispečer','Nástup a vzlet','Přestup Nippori','Yamanote · dispečer','Přestup Sugamo','Mita · dispečer','Noční procházka','Destined Bonds Haven','Bankomat · finální boss','Den 2 · Edo-Tokyo Museum','Chanko · létající vývar','Bitva o tácky','Sumó · turnaj','Sumó · vítězství'].entries()){
+ for(const [id,title] of ['Titulní obrazovka','Bouře','Přistání','Pasová kontrola','Bankomat','Mapa tratí','Suica','Znělka','Úklid vlaku','Místenky','Další vlak','Skyliner · dispečer','Nástup a vzlet','Přestup Nippori','Yamanote · dispečer','Přestup Sugamo','Mita · dispečer','Noční procházka','Destined Bonds Haven','Bankomat · finální boss','Den 2 · Edo-Tokyo Museum','Chanko · létající vývar','Bitva o tácky','Sumó · turnaj','Sumó · vítězství','Sumó · štíhlý Honza','Sumó · obří Honza'].entries()){
   let b=document.createElement('button');b.textContent=title;b.className='choice';b.onclick=()=>{picker.close();jump(id)};picker.querySelector('.menu').append(b)
  }
  $('#egg').onclick=()=>{steer(0);picker.showModal()};
@@ -125,7 +125,7 @@ function jump(id){
  if(id>=9){S.cleaned=true;S.train='ready'}
  if(id>=10){S.away=[1,3,4];S.late=true;S.reserved=[1,3,4];S.departed=performance.now()-6000}
  if(id===11||id>=13)S.extra=[0,2];
- if(id>=20){S.away=[];S.sumo=newSumo(25122026);if(id>=22){S.sumo.power=44;S.sumo.brothPower=34;S.sumo.broths=15}if(id===24)S.sumo.bouts=3;travel(id-12);return}
+ if(id>=20){S.away=[];S.sumo=newSumo(25122026);if(id>=22){S.sumo.power=44;S.sumo.brothPower=34;S.sumo.broths=15}if(id===24)S.sumo.bouts=3;if(id===25||id===26){S.sumo.power=id===25?4:82;travel(11);return}travel(id-12);return}
  if(id>=13){S.stage=6;S.away=[];active=0;if(id===18){travel(7);return}const picks={13:['transfer',0],14:['rail',1],15:['transfer',1],16:['rail',2],17:['night',2]};startJourney(...picks[id]);return}
  active=[0,0,0,0,1,0,0,3,3,1,0,0][id];
  travel([0,0,0,1,2,3,3,4,4,5,5,6][id]);

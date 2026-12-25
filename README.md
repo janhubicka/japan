@@ -243,15 +243,22 @@ backgrounds in the atlas are stylized fictional game scenery.
   power meter. Let the rival take those. Reaction windows tighten and early
   presses briefly lock the action.
 - **Sumó:** three progressively tougher bouts. A/D or arrows move, J shoves,
-  K grapples, L/Down braces, I picks up nearby metal boots brought by Hugo.
-  The boots slow Honza but briefly make him much harder to push. Win by forcing
-  the rival out of the ring; loss permits a rematch. The family cheers and
-  celebrates the final title.
+  K grips the mawashi belt; pull back to unbalance the rival, then K again
+  attempts an uwatenage throw. U attempts a sotogake trip against a forward
+  attack or off-balance opponent. L/Down braces and escapes a rival grip.
+  I picks up nearby metal boots brought by Hugo. The boots slow Honza but
+  briefly make him much harder to push. Win by ring-out or a successful fall.
+  The evolving cartoon physique actually affects speed, impact, resistance
+  and grip duration. The largest Honza frightens and slows rival wrestlers.
+  The leaner Honza is agile, inspired by Czech professional sumo wrestler
+  Pavel Bojar (Takanoyama), and can win through technique. A loss permits a
+  rematch; the family cheers and celebrates the final title.
 
 The size and power effects are whimsical arcade mechanics and not real
 nutrition or sport advice. The boots and opponents are original fictional
 game elements. Touch buttons are available throughout. Debug menu (type
-\`egg\`) includes the museum, both restaurant puzzles, tournament and victory.
+\`egg\`) includes the museum, both restaurant puzzles, tournament, victory, and separate lean and giant Honza fight previews.
 
 Run \`node tests/sumo.cjs\` to check bowl interception, food reactions, all
-three possible wins, blind-rush loss and boot pickup.
+three possible wins, blind-rush loss, boot pickup, body morphs, fear,
+size-dependent difficulty and both named techniques.
