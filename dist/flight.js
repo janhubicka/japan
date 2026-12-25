@@ -29,7 +29,15 @@ const formations=[
  {at:34.85,hazards:[[352,1],[453,0]],bob:19},
  {at:36.4,hazards:[[94,0],[448,1]],bob:18}
 ];
-const weather=formations.flatMap(g=>g.hazards.map(([y,vortex],j)=>[g.at,y,vortex,g.bob,j]));
+// Six isolated double gates. The 208 px minimum altitude change in 1.65 s
+// exceeds the authority of either pilot alone (117 px/s plus at most 5.4 wind).
+const partyFormations=Array.from({length:6},(_,i)=>[0,1].map(j=>{
+ const down=(i+j)%2===1;
+ return {at:3.20+i*5.65+1.65*j,hazards:down?[[120,1],[300,0]]:[[304,0],[464,1]],bob:0}
+})).flat();
+const weatherFor=groups=>groups.flatMap(g=>g.hazards.map(([y,vortex],j)=>[g.at,y,vortex,g.bob,j]));
+const weather=weatherFor(formations);
+const isPartyFlight=()=>typeof partyMode!=='undefined'&&partyMode;
 // Move vertically on the approach, but meet the planned center at impact.
 // Clouds and vortices in one bank travel together: no sudden closed gap.
 function hazardY(h,time){return h.y+(h.bob||0)*Math.sin((time-h.at)*3.1)}
@@ -97,12 +105,13 @@ function setupFlight(){
   if(!passportProfile||passportStampTimer||e.target instanceof HTMLInputElement||e.ctrlKey||e.altKey||e.metaKey||picker.open)return;
   if(!e.repeat&&e.key.length===1){code=(code+e.key.toLowerCase()).slice(-3);if(code==='egg'){$('#egg').classList.remove('hidden');play(987,.2)}}
   if(!flight||flight.done||flight.departure)return;
+  if(isPartyFlight()&&['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key))return;
   if(['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key)){
    e.preventDefault();if(!flight.paused)steer(['ArrowLeft','a','A'].includes(e.key)?-1:1)
   }
-  if(!e.repeat&&['p','P','Escape'].includes(e.key)&&!flight.paused){e.preventDefault();pauseFlight()}
+  if(!e.repeat&&(e.key==='Escape'||(!isPartyFlight()&&['p','P'].includes(e.key)))&&!flight.paused){e.preventDefault();pauseFlight()}
  });
- window.addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key))steer(0)});
+ window.addEventListener('keyup',e=>{if(!isPartyFlight()&&['ArrowLeft','ArrowRight','a','d','A','D'].includes(e.key))steer(0)});
  window.addEventListener('blur',()=>{steer(0);if(flight&&!flight.paused&&!flight.done&&!flight.departure)pauseFlight()});
  for(const b of [...document.querySelectorAll('[data-run]'),canvas]){
   b.addEventListener('pointerdown',e=>{
@@ -136,7 +145,7 @@ function pauseFlight(){
  steer(0);flight.paused=true;flightBrief('Pauza')
 }
 function flightBrief(title){
- openModal(title,(typeof partyMode!=='undefined'&&partyMode)?'PARTY · P1 Tomáš řídí výšku A/D (nebo gamepad). P2 Honza vyrovnává náklon J/L nebo šipkami ←/→ (nebo druhým gamepadem). Musíte spolupracovat!':'Tomáš řídí letadlo svou vahou. Drž šipku nebo příslušnou polovinu obrazu. Po uvolnění se vrátí doprostřed.',
+ openModal(title,(typeof partyMode!=='undefined'&&partyMode)?'PARTY · Tomáš (A/D) a Honza (J/L nebo šipky) mají stejnou váhu. Oba dozadu = prudké stoupání. Oba dopředu = prudké klesání. Naproti sobě = rovný let. V úzkých protilehlých mezerách potřebujete oba běžet stejným směrem. Po uvolnění se vracíte doprostřed.':'Tomáš řídí letadlo svou vahou. Drž šipku nebo příslušnou polovinu obrazu. Po uvolnění se vrátí doprostřed.',
  '◀ Dozadu — stoupání　 •　 Dopředu — klesání ▶<br><br>'+(flight.approach?'Přistaň na dráze. Před dotykem uvolni šipku a sniž klesání na 3 m/s nebo méně.':'Vyhýbej se bouřkovým mrakům a oranžovým vírům. Zelená mezera ukazuje bezpečnou výšku pro střed letadla. Mraky se pohybují, poryvy větru letadlo zvedají a tlačí dolů. Letový strop nepustí letadlo mimo obraz. Tři zásahy znamenají nový pokus. U Narity zpomal klesání na 3 m/s nebo méně.'),
  [{label:title==='Pauza'?'Pokračovat':'Přebrat řízení',primary:true,action:()=>{closeModal();flight.paused=false;steer(0);play(260,.16)}}],'',false);
 }
@@ -145,13 +154,13 @@ function startFlight(approach=false,hits=0){
  $('#overlay').classList.add('hidden');$('#speech').classList.add('hidden');$('#hotspots').innerHTML='';hot=[];
  S.stage=0;S.landed=false;
  flight={paused:true,done:false,time:approach?STORM_END:0,y:approach?208:267,v:0,pos:0,approach,hits,shock:0,roll:0,exiting:false,exit:0,
- bank:0,bankV:0,bankDanger:0,bankPos:0,partySteer:0,hazards:weather.map(([at,y,vortex,bob,j])=>({at,y,vortex,bob,j,hit:false})),wind:0};
+ pos2:0,mass:0,pitch:0,partySteer:0,formations:isPartyFlight()?partyFormations:formations,hazards:weatherFor(isPartyFlight()?partyFormations:formations).map(([at,y,vortex,bob,j])=>({at,y,vortex,bob,j,hit:false})),wind:0};
  update();$('#chapter').textContent=approach?'Přistání':'Bouře';flightBrief(approach?'Narita na dohled':'Bouře nad Pacifikem')
 }
 function miss(title,reason){
  let f=flight;f.paused=true;steer(0);danger();
  openModal(title,reason,'Tomáš: „Můžeme si to zkusit ještě jednou? Tentokrát bez vozíku s kávou.“',
- [{label:f.approach?'Zopakovat přiblížení':'Zopakovat let',primary:true,action:()=>{closeModal();startFlight(f.approach,f.approach?f.hits:0)}}],'',false)
+ [{label:f.approach?'Zopakovat přiblížení':'Zopakovat let',primary:true,action:()=>{closeModal();startFlight(f.approach,f.approach?Math.min(f.hits,2):0)}}],'',false)
 }
 const ground=FLIGHT_FLOOR;
 function fly(dt){
@@ -163,13 +172,13 @@ function fly(dt){
   return
  }
  f.time+=dt;f.shock=Math.max(0,f.shock-dt);
- if(typeof partyMode!=='undefined'&&partyMode&&partyFlightBalance(f,dt,f.partySteer||0)&&f.shock<.85){f.shock=1.65;f.hits++;danger();play(75,.4,'sawtooth',.06)}
- if(typeof partyMode!=='undefined'&&partyMode&&f.hits>=3&&f.shock<.58){miss('Náklon mimo kontrolu','P2 musí vyrovnávat náklon křídel. Tři zásahy znamenají nový pokus.');return}
+ const coop=isPartyFlight();
  const agility=profileIs(2)?3.65:2.7;
- f.pos+=clamp(control-f.pos,-dt*agility,dt*agility);
- const glide=f.approach&&ground-f.y<62&&Math.abs(f.pos)<.04?24:0;
- f.wind=f.approach?0:windAt(f.time);
- f.v+=(glide+f.wind+f.pos*(f.approach?100:208)-f.v)*(1-Math.exp(-dt*5));
+ const mass=coop?partyFlightBalance(f,dt,control,f.partySteer||0):(
+  f.pos+=clamp(control-f.pos,-dt*agility,dt*agility),f.pos);
+ const glide=f.approach&&ground-f.y<62&&Math.abs(mass)<.04?24:0;
+ f.wind=f.approach?0:windAt(f.time)*(coop?.10:1);
+ f.v+=(glide+f.wind+mass*(f.approach?100:coop?PARTY_FLIGHT_SPEED:208)-f.v)*(1-Math.exp(-dt*(coop?7.5:5)));
  f.y+=f.v*dt;
  if(f.y<FLIGHT_CEILING){f.y=FLIGHT_CEILING;f.v=Math.max(0,f.v)}
  if(!f.approach){
@@ -180,14 +189,14 @@ function fly(dt){
    }
   }
   if(f.hits>=3&&f.shock<.58){miss('Kabina vzhůru nohama','Tři zásahy. Sleduj zelené mezery a začni měnit výšku dříve, než překážky doletí k letadlu.');return}
-  if(f.time>=STORM_END){f.approach=true;f.y=Math.min(f.y,320);f.v=0;f.pos=0;steer(0);$('#chapter').textContent='Přistání';play(740,.2)}
+  if(f.time>=STORM_END){f.approach=true;f.y=Math.min(f.y,320);f.v=0;f.pos=f.pos2=f.mass=f.pitch=f.partySteer=0;steer(0);$('#chapter').textContent='Přistání';play(740,.2)}
  }else{
   if(f.y>=ground){
    f.y=ground;
-   if(typeof partyMode!=='undefined'&&partyMode&&Math.abs(f.bank)>.34){miss('Přistání na jedno křídlo','Honzo, srovnej náklon před dosednutím!');return}
-   if(f.v>60){miss('Tvrdé přistání','Klesání '+(f.v/20).toFixed(1)+' m/s. Uvolni šipku asi 3 metry nad dráhou. Pak už jen krátce ťukni dopředu.');return}
+   if(coop&&Math.abs(f.pitch)>.09){miss('Příliš velký sklon','Srovnejte společnou polohu v kabině před dosednutím!');return}
+   if(f.v>60){miss('Tvrdé přistání','Klesání '+(f.v/20).toFixed(1)+' m/s. '+(coop?'Oba uvolněte klávesy asi 3 metry nad dráhou.':'Uvolni šipku asi 3 metry nad dráhou. Pak už jen krátce ťukni dopředu.'));return}
    f.speed=f.v;f.done=true;document.body.classList.add('landed');f.v=0;f.shock=0;steer(0);S.landed=true;S.flightHits=f.hits;jingle();setHot();$('#chapter').textContent='Narita';
-  }else if(f.time>=LAND_END)miss('Dráha je za námi','Tomáš zůstal příliš dlouho u ocasní části. Drž šipku doprava, dokud nebudeš těsně nad zemí.')
+  }else if(f.time>=LAND_END)miss('Dráha je za námi',coop?'Běžte oba dopředu, dokud nebudete těsně nad zemí. Potom srovnejte společné těžiště.':'Tomáš zůstal příliš dlouho u ocasní části. Drž šipku doprava, dokud nebudeš těsně nad zemí.')
  }
 }
 function obstacle(h){
@@ -248,7 +257,7 @@ function cabin(f){
  const exitWalk=(i,x,d)=>{let progress=f.exit-d;if(progress<=0)return null;return {x:x+Math.max(0,progress-.28)*390,y:674+clamp(progress/.28,0,1)*18}};
  for(let [k,x] of seats.entries()){
   const i=family.get(k),q=exitWalk(k,x+25,.65+k*.18);
-  if((i===2||typeof partyMode!=='undefined'&&partyMode&&i===0&&!f.done)&&!f.departure)continue; // Tomáš's seat is empty while he steers.
+  if((i===2||isPartyFlight()&&i===0)&&!f.departure)continue; // Tomáš's seat is empty while he steers.
   if(f.departure?.phase==='boarding'){
    const a=f.departure.elapsed-k*.27;
    if(a<0)continue;
@@ -274,7 +283,7 @@ function cabin(f){
   if(k%2){round(c,-7,-13,15,20,3,'#fff3d4','#293540',2);round(c,-9,-14,19,5,2,'#954638');txt(c,'茶',0,4,10,'#853b24',800,'center')}
   else{round(c,-8,-19,16,8,3,null,C.ink,2);round(c,-17,-13,34,25,4,k?'#b74636':'#50837d');line(c,[[-8,-10],[-8,10]],'#f7c66e',3)}
  });
- const x=640+f.pos*456;
+ const x=640+f.pos*456-(isPartyFlight()&&!f.departure?25:0),hx=640+(f.pos2||0)*456+25;
  if(f.departure){
   const d=f.departure;
   // Open boarding door, then the cockpit entrance once the captain comes out.
@@ -287,14 +296,15 @@ function cabin(f){
  }else if(f.exiting){
   const q=exitWalk(11,x,.2);
   if(!q||q.x<1305)traveller(c,2,q?q.x:x,692,.55,q?t*13+.001:0,false,false,1);
+  if(isPartyFlight()){const h=exitWalk(0,hx,.45);if(!h||h.x<1305)traveller(c,0,h?h.x:hx,h?h.y:650,.49,h?t*13+.001:0,false,false,1)}
   // Passenger door and illuminated exit sign.
   round(c,1194,570,45,106,11,'#223b4a','#a7b3b0',3);round(c,1200,575,33,96,7,'#aad4cc','#2b5857',2);
   txt(c,'EXIT →',1176,564,14,'#218366',900,'right');
  }else{
   const moving=!f.done&&Math.abs(control-f.pos)>.025;
   tossed(2,x,694,()=>traveller(c,2,0,0,.55,moving?t*15+.001:0,false,false,Math.sign(control-f.pos)||1));
-  if(typeof partyMode!=='undefined'&&partyMode&&!f.done){const hx=640+(f.bankPos||0)*300; tossed(0,hx,650,()=>traveller(c,0,0,0,.49,Math.abs((f.partySteer||0)-(f.bankPos||0))>.06?t*13:0,false,false,Math.sign(f.partySteer||1)));txt(c,'P2',hx,563,15,'#174658',950,'center')}
-  if(!f.done)poly(c,[[x-9,541],[x+9,541],[x,555]],'#ffb533','#412823',2)
+  if(isPartyFlight()){const move2=!f.done&&Math.abs((f.partySteer||0)-(f.pos2||0))>.025;tossed(0,hx,650,()=>traveller(c,0,0,0,.49,move2?t*15+.001:0,false,false,Math.sign((f.partySteer||0)-(f.pos2||0))||1));if(!f.done){poly(c,[[hx-9,541],[hx+9,541],[hx,555]],'#6ee7f4','#174658',2);txt(c,'P2',hx,563,13,'#174658',950,'center')}}
+  if(!f.done){poly(c,[[x-9,541],[x+9,541],[x,555]],'#ffb533','#412823',2);if(isPartyFlight())txt(c,'P1',x,707,13,'#ffd56d',950,'center')}
  }
  txt(c,'ZÁĎ',55,567,13,'#173547',900);txt(c,'PŘÍĎ →',1223,567,13,'#173547',900,'right');c.restore()
 }
@@ -356,7 +366,7 @@ function drawFlight(dt){
   }
  }
  const px=315+(1-(1-f.roll)**2)*315;
- c.save();c.translate(px,Math.max(FLIGHT_CEILING,f.y+Math.sin(t*35)*f.shock*3));c.rotate(f.v*.00117+Math.sin(t*19)*f.shock*.05+((typeof partyMode!=='undefined'&&partyMode)?(f.bank||0)*.20:0));
+ c.save();c.translate(px,Math.max(FLIGHT_CEILING,f.y+Math.sin(t*35)*f.shock*3));c.rotate(f.done?0:isPartyFlight()?(f.pitch||0):f.v*.00117+Math.sin(t*19)*f.shock*.05);
  if(f.approach)for(let x of [-27,81]){line(c,[[x,11],[x,25]],'#142a3a',4);ellipse(c,x,25,7,6,'#132437','#ffe3b4',1)}
  if(art.jet.naturalWidth)c.drawImage(art.jet,-137,-58,274,91);c.restore();
  if(f.done&&f.roll<.55){for(let i=0;i<10;i++)ellipse(c,px-30-i*12-f.roll*45,464-i*1.5,5+i*1.8,5+i,'rgba(250,241,207,'+(.55-f.roll)+')')}
@@ -365,7 +375,7 @@ function drawFlight(dt){
   round(c,830,78,420,90,8,'#102637ee','#efca8e',2);
   txt(c,'Nad dráhou  '+height.toFixed(1)+' m',850,112,23,'#fff1ca');
   txt(c,'Klesání  '+rate.toFixed(1)+' m/s   '+(rate>3?'ZPOMAL':'✓'),850,148,23,rate>3?'#ffa472':'#a9efba');
-  if(height<3.1&&rate>3)txt(c,'PUSŤ ŠIPKU!',px,ground-86,27,'#fff1ca',950,'center')
+  if(height<3.1&&rate>3)txt(c,isPartyFlight()?'OBA PUSŤTE!':'PUSŤ ŠIPKU!',px,ground-86,27,'#fff1ca',950,'center')
  }
  round(c,22,18,1236,47,7,'#102737ef','#ecc18b',2);
  txt(c,f.exiting?'NARITA  ·  Vystupujeme!':f.done?'NARITA  ·  Měkké přistání  '+(f.speed/20).toFixed(1)+' m/s':f.approach?'NARITA  ·  Přistaň do '+Math.ceil(LAND_END-f.time)+' s  ·  Limit 3 m/s':'BOUŘE  ·  Narita za '+Math.ceil(STORM_END-f.time)+' s',44,50,23,'#ffe7b0',850);
@@ -376,13 +386,17 @@ function drawFlight(dt){
  txt(c,'Zásahy  '+f.hits+' / 3',1216,50,22,'#fff0d1',800,'right');
  if(f.shock>.4){round(c,411,72,458,41,5,'#922f21');txt(c,(['','Honza: „Kdo objednal létající čaj?“','Eva: „Tomáši, já už vystupuju!“','Hugo: „Ještě jednou!“'][f.hits]||'Cestující: „Kde mám kufřík?“'),640,100,20,'#fff5cf',800,'center')}
  if(!f.approach&&f.y<=FLIGHT_CEILING+1){txt(c,'LETOVÝ STROP',315,FLIGHT_CEILING-77,16,'#fff0c7',900,'center')}
- if(typeof partyMode!=='undefined'&&partyMode&&!f.done){
-  const bank=f.bank||0,px=194,py=110;
-  round(c,25,76,335,72,8,'#102737ef','#ecc18b',2);
-  txt(c,'P2 · NÁKLON '+(bank<0?'←':'→')+' '+Math.round(Math.abs(bank)*42)+'°',42,99,18,Math.abs(bank)>.70?'#ff9b80':'#e6f4cf',900);
-  round(c,43,113,299,14,3,'#69473d',null);round(c,143,113,101,14,3,'#719c78',null);line(c,[[px,110],[px,130]],'#f7e6a1',2);
-  ellipse(c,px+Math.max(-143,Math.min(143,bank*100)),120,8,11,'#ffec8b','#202f39',2);
-  if(f.bankDanger>0)txt(c,'VYROVNEJ!',340,143,12,'#ffc18a',900,'right');
+ if(isPartyFlight()&&!f.done){
+  const pitch=f.pitch||0,px=194,mass=f.mass||0;
+  round(c,25,76,335,91,8,'#102737ef','#ecc18b',2);
+  txt(c,'SPOLEČNÝ SKLON  '+(pitch>0?'+':'')+Math.round(pitch*180/Math.PI)+'°',42,99,18,Math.abs(pitch)>.23?'#ffd88a':'#e6f4cf',900);
+  round(c,43,113,299,14,3,'#385a66',null);round(c,176,113,36,14,3,'#719c78',null);line(c,[[px,110],[px,133]],'#f7e6a1',2);
+  ellipse(c,px+mass*140,120,7,9,'#fff2c3','#202f39',2);
+  ellipse(c,px+f.pos*140,110,6,6,'#ffb533','#202f39',1);
+  ellipse(c,px+(f.pos2||0)*140,130,6,6,'#6ee7f4','#202f39',1);
+  const next=f.formations.find(g=>g.at>=f.time-.16),lane=next&&safeLane(next),target=lane&&(lane[0]+lane[1])/2,offset=target-f.y-f.v*.22;
+  const cue=f.approach?(ground-f.y<60?'SROVNEJTE TĚŽIŠTĚ':'OBA DOPŘEDU'):target==null?'DRŽTE SE!':Math.abs(offset)<8?'PUSŤTE KLÁVESY':offset<0?'OBA DOZADU ↑':'OBA DOPŘEDU ↓';
+  txt(c,cue,43,156,15,'#c7ebcd',900)
  }
  c.restore();cabin(f);
 }

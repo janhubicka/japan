@@ -87,7 +87,7 @@ function drawDeparture(dt){
 }
 function iMod(n,m){return((n%m)+m)%m}
 function drawSafeGaps(f){
- for(const g of formations){
+ for(const g of (f.formations||formations)){
   if(g.hazards.length<2)continue;
   const x=315+(g.at-f.time)*HAZARD_SPEED;
   if(x<85||x>W+60)continue;

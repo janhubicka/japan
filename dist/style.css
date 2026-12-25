@@ -289,3 +289,11 @@ body.cover{background:#102b3c}
 #sumoControls:has(#sumo-drive) .party-p2-controls{grid-column:1/-1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px;margin:0}#sumoControls .party-p2-controls .party-p2-button{background:#d7e8e4;color:#23495c;border-color:#739eaa;font-size:clamp(11px,1.3vw,15px)}
 @media(max-width:740px){#sumoControls:has(#sumo-drive) .party-p2-controls{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .key-layout{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.key-layout section{background:#e8d8b7;border:1px solid #b8945f;border-radius:9px;padding:12px;text-align:center}.key-layout strong{display:block;color:#264957;margin-bottom:8px}.key-layout section div{display:flex;justify-content:center;gap:5px;margin:4px 0}.key-layout kbd{display:inline-grid;place-items:center;min-width:29px;height:29px;background:#1f4659;color:#fff4d8;border:1px solid #375e6d;border-bottom:3px solid #17323f;border-radius:5px;font-weight:800}.key-layout section+section kbd{background:#a64e43;border-color:#82453c}
+
+/* Each local pilot gets their own pair of touch controls, matching keyboard halves. */
+.party-mode #flightControls [data-run="-1"]{order:0}
+.party-mode #flightControls [data-run="1"]{order:1}
+.party-mode #flightControls #pause{order:2}
+.party-mode #flightControls [data-bank="-1"]{order:3}
+.party-mode #flightControls [data-bank="1"]{order:4}
+.party-mode #flightControls [data-bank].held{background:#23677a;color:#fff;transform:translateY(2px)}

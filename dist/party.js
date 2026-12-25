@@ -26,18 +26,21 @@ function partyHeld(i,key){return !!partyPads[i][key]||partyMode&&((partyKeyMaps[
 function partyWrestling(i){return {left:partyHeld(i,'left'),right:partyHeld(i,'right'),up:partyHeld(i,'up'),down:partyHeld(i,'down'),drive:partyHeld(i,'x'),guard:partyHeld(i,'lb')}}
 function partyAtmP1(){return {left:partyHeld(0,'left'),right:partyHeld(0,'right'),jump:partyHeld(0,'up')||partyHeld(0,'a'),down:partyHeld(0,'down'),punch:partyHeld(0,'x'),kick:partyHeld(0,'y'),guard:partyHeld(0,'lb'),special:partyHeld(0,'rb')}}
 function partyAtmP2(){return {left:partyHeld(1,'left'),right:partyHeld(1,'right'),guard:partyHeld(1,'lb'),glove:partyHeld(1,'x'),charge:partyHeld(1,'y'),coins:partyHeld(1,'b'),receipt:partyHeld(1,'a'),slam:partyHeld(1,'rb')}}
-function partyFlightBalance(f,dt,steering){
- const wind=f.approach?.21*Math.sin(f.time*2.7)+.13:.76*Math.sin(f.time*.79+.9)+.36*Math.sin(f.time*2.3)+.29;
- f.bankWind=wind;f.bankPos=(f.bankPos||0)+(steering-(f.bankPos||0))*Math.min(1,dt*5);
- f.bankV=((f.bankV||0)+dt*(wind+f.bankPos*1.9-(f.bank||0)*.20))*Math.exp(-dt*1.14);
- f.bank=Math.max(-1.45,Math.min(1.45,(f.bank||0)+f.bankV*dt));
- f.bankDanger=Math.max(0,(f.bankDanger||0)+dt*(Math.abs(f.bank)>.76?1:-1.7));
- if(f.bankDanger>=1.15){f.bankDanger=0;f.bank*=.45;f.bankV=0;return true}return false
+// Two equal moving masses along the cabin. Positive = towards the nose.
+// The displayed pitch is exactly the centre-of-mass offset, not a second pilot's bank.
+const PARTY_FLIGHT_SPEED=234,PARTY_PITCH_MAX=.30,PARTY_FLIGHT_AGILITY=5.5;
+function partyFlightBalance(f,dt,p1,p2){
+ const move=(pos,cmd)=>pos+Math.max(-dt*PARTY_FLIGHT_AGILITY,Math.min(dt*PARTY_FLIGHT_AGILITY,Math.max(-1,Math.min(1,cmd))-pos));
+ f.pos=move(f.pos||0,p1);f.pos2=move(f.pos2||0,p2);
+ f.mass=(f.pos+f.pos2)/2;f.pitch=PARTY_PITCH_MAX*f.mass;
+ return f.mass
 }
 function partyModeUI(){
  const b=$('#partyMode');if(!b)return;
  b.textContent=partyMode?'👥 Party 2P':'● Sólo';b.setAttribute('aria-pressed',String(partyMode));b.disabled=started;
  $('#padSetParty').textContent=partyMode?'👥 Party 2P (změnit)':'● Sólo (změnit)';$('#padSetParty').disabled=started;
+ document.querySelector('[data-run="-1"]').textContent=partyMode?'P1 A ◀ Dozadu':'◀ Dozadu · stoupat';
+ document.querySelector('[data-run="1"]').textContent=partyMode?'Dopředu ▶ D P1':'Dopředu · klesat ▶';
  $('#partySummary').textContent=partyMode?'Dva hráči · let kooperativně, bankomat a sumó proti sobě.':'Jeden hráč · původní dobrodružství.';
  document.body.classList.toggle('party-mode',partyMode);
 }
@@ -160,7 +163,8 @@ function partyFrame(now){
    const altitude=(partyHeld(0,'right')||partyHeld(0,'down')?1:0)-(partyHeld(0,'left')||partyHeld(0,'up')?1:0);
    if(!partyAltitudeTouch&&(partyMode||altitude||old[0].left||old[0].right||old[0].up||old[0].down))steer(altitude);
   }
-  flight.partySteer=partyMode?((partyHeld(1,'right')?1:0)-(partyHeld(1,'left')?1:0)||partyFlightTouch):0;
+  flight.partySteer=partyMode?((partyHeld(1,'right')||partyHeld(1,'down')?1:0)-(partyHeld(1,'left')||partyHeld(1,'up')?1:0)||partyFlightTouch):0;
+  document.querySelectorAll('[data-bank]').forEach(b=>b.classList.toggle('held',+b.dataset.bank===flight.partySteer));
   if(pressed('menu'))pauseFlight();return
  }
  if(scene==='atm'){
@@ -195,4 +199,4 @@ function partyFrame(now){
 }
 let partyNightDirection=[];
 function partyNightSprint(){return partyMode&&(partyKeys.has('ShiftLeft')||partyKeys.has('ShiftRight'))}
-if(typeof module!=='undefined')module.exports={partyPadState,partyFlightBalance,partyKeyMaps,partyKeyAction};
+if(typeof module!=='undefined')module.exports={partyPadState,partyFlightBalance,PARTY_FLIGHT_SPEED,PARTY_PITCH_MAX,partyKeyMaps,partyKeyAction};
