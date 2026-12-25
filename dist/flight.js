@@ -136,7 +136,7 @@ function pauseFlight(){
  steer(0);flight.paused=true;flightBrief('Pauza')
 }
 function flightBrief(title){
- openModal(title,(typeof partyMode!=='undefined'&&partyMode)?'PARTY · P1 Tomáš řídí výšku A/D (nebo gamepad). P2 Honza vyrovnává náklon šipkami ←/→ (nebo druhým gamepadem). Musíte spolupracovat!':'Tomáš řídí letadlo svou vahou. Drž šipku nebo příslušnou polovinu obrazu. Po uvolnění se vrátí doprostřed.',
+ openModal(title,(typeof partyMode!=='undefined'&&partyMode)?'PARTY · P1 Tomáš řídí výšku A/D (nebo gamepad). P2 Honza vyrovnává náklon J/L nebo šipkami ←/→ (nebo druhým gamepadem). Musíte spolupracovat!':'Tomáš řídí letadlo svou vahou. Drž šipku nebo příslušnou polovinu obrazu. Po uvolnění se vrátí doprostřed.',
  '◀ Dozadu — stoupání　 •　 Dopředu — klesání ▶<br><br>'+(flight.approach?'Přistaň na dráze. Před dotykem uvolni šipku a sniž klesání na 3 m/s nebo méně.':'Vyhýbej se bouřkovým mrakům a oranžovým vírům. Zelená mezera ukazuje bezpečnou výšku pro střed letadla. Mraky se pohybují, poryvy větru letadlo zvedají a tlačí dolů. Letový strop nepustí letadlo mimo obraz. Tři zásahy znamenají nový pokus. U Narity zpomal klesání na 3 m/s nebo méně.'),
  [{label:title==='Pauza'?'Pokračovat':'Přebrat řízení',primary:true,action:()=>{closeModal();flight.paused=false;steer(0);play(260,.16)}}],'',false);
 }

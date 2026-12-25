@@ -4,10 +4,16 @@ let partyMode=false;
 try{partyMode=localStorage.getItem('hubickatour-party')==='1'}catch{}
 const partyKeys=new Set(),partyPads=[{},{}],partyEdges=[{},{}],partyTouch=new Set();
 let partyFocus=null,partyNavAt=0,partyContext='',partyPadCount=0,partySlots=[null,null],partyFlightTouch=0,partyAltitudeTouch=false,partyPadPrompt=false;
+// Two disjoint clusters on a Czech QWERTZ or US QWERTY ThinkPad:
+// no numpad, punctuation, Enter/Space or modifier combinations required.
 const partyKeyMaps=[
- {left:'KeyA',right:'KeyD',up:'KeyW',down:'KeyS',a:'Space',x:'KeyJ',y:'KeyK',b:'KeyU',lb:'KeyL',rb:'KeyI'},
- {left:'ArrowLeft',right:'ArrowRight',up:'ArrowUp',down:'ArrowDown',a:'Enter',x:'KeyN',y:'KeyM',b:'Comma',lb:'Period',rb:'Slash'}
+ {left:['KeyA'],right:['KeyD'],up:['KeyW'],down:['KeyS'],a:['KeyV'],x:['KeyQ'],y:['KeyE'],b:['KeyF'],lb:['KeyR'],rb:['KeyC']},
+ {left:['KeyJ','ArrowLeft'],right:['KeyL','ArrowRight'],up:['KeyI','ArrowUp'],down:['KeyK','ArrowDown'],a:['KeyN'],x:['KeyU'],y:['KeyO'],b:['KeyP'],lb:['KeyH'],rb:['KeyM']}
 ];
+function partyKeyAction(code){
+ for(const [player,map] of partyKeyMaps.entries())for(const [action,codes] of Object.entries(map))if(codes.includes(code))return {player,action};
+ return null
+}
 function partyPadState(g){
  if(!g)return {};
  const b=i=>!!g.buttons[i]?.pressed||g.buttons[i]?.value>.55,x=g.axes[0]||0,y=g.axes[1]||0;
@@ -16,7 +22,7 @@ function partyPadState(g){
 function partyTouchButton(root,label,key,action=null){const b=document.createElement('button');b.type='button';b.textContent=label;b.className='party-p2-button';
  if(action)b.onclick=action;else{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);partyTouch.add(key)};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>partyTouch.delete(key)}
  root.append(b);return b}
-function partyHeld(i,key){return !!partyPads[i][key]||partyMode&&(partyKeys.has(partyKeyMaps[i][key])||(i===1&&partyTouch.has(key)))}
+function partyHeld(i,key){return !!partyPads[i][key]||partyMode&&((partyKeyMaps[i][key]||[]).some(code=>partyKeys.has(code))||(i===1&&partyTouch.has(key)))}
 function partyWrestling(i){return {left:partyHeld(i,'left'),right:partyHeld(i,'right'),up:partyHeld(i,'up'),down:partyHeld(i,'down'),drive:partyHeld(i,'x'),guard:partyHeld(i,'lb')}}
 function partyAtmP1(){return {left:partyHeld(0,'left'),right:partyHeld(0,'right'),jump:partyHeld(0,'up')||partyHeld(0,'a'),down:partyHeld(0,'down'),punch:partyHeld(0,'x'),kick:partyHeld(0,'y'),guard:partyHeld(0,'lb'),special:partyHeld(0,'rb')}}
 function partyAtmP2(){return {left:partyHeld(1,'left'),right:partyHeld(1,'right'),guard:partyHeld(1,'lb'),glove:partyHeld(1,'x'),charge:partyHeld(1,'y'),coins:partyHeld(1,'b'),receipt:partyHeld(1,'a'),slam:partyHeld(1,'rb')}}
@@ -56,14 +62,40 @@ function setupParty(){
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>partyFlightTouch=0;
  }
  window.addEventListener('keydown',e=>{
-  if(!partyMode||e.ctrlKey||e.altKey||e.metaKey||!Object.values(partyKeyMaps[0]).concat(Object.values(partyKeyMaps[1])).includes(e.code))return;
-  if(!partyRealTime())return;
-  if(e.target instanceof HTMLInputElement)return;
-  // Restaurant alone keeps the established keyboard controls.
-  const scene=partyRealTime();if(!['flight','atm','sumo'].includes(scene))return;
-  e.preventDefault();e.stopImmediatePropagation();
-  if(!e.repeat&&scene==='sumo'){if(e.code==='KeyK')sumoAttack(S.sumo,'grapple');if(e.code==='KeyU')sumoAttack(S.sumo,'sweep');if(e.code==='KeyI')sumoBoot(S.sumo);if(e.code==='KeyM')sumoAttack(S.sumo,'grapple',false);if(e.code==='Comma')sumoAttack(S.sumo,'sweep',false)}
-  partyKeys.add(e.code);
+  if(!partyMode||e.ctrlKey||e.altKey||e.metaKey||e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;
+  const scene=partyRealTime();if(scene==='night'&&['ShiftLeft','ShiftRight'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation();partyKeys.add(e.code);return}
+  const input=partyKeyAction(e.code);if(!input)return;const {player,action}=input;
+  const dir=['left','right','up','down'].includes(action);
+  // Real-time scenes consume both clusters before the solo handlers.
+  // Change of scene clears old held keys but never discards the first input.
+  if(scene!==partyContext){partyKeys.clear();partyTouch.clear();partyContext=scene;partyMark(null)}
+  if(scene){
+   e.preventDefault();e.stopImmediatePropagation();partyKeys.add(e.code);
+   if(e.repeat)return;
+   if(scene==='sumo'){
+    if(action==='y')sumoAttack(S.sumo,'grapple',player===0);
+    if(action==='b')sumoAttack(S.sumo,'sweep',player===0);
+    if(action==='rb'&&player===0)sumoBoot(S.sumo)
+   }else if(scene==='broth'||scene==='food'){
+    if(action==='x'||action==='a')sumoMoment(scene==='broth'?'dash':'eat')
+   }else if(scene==='night'){
+    if(action==='a')nightInteract();if(action==='x')nightDodgeAction();if(action==='y')nightToggleMap(S.journey.night);
+    if(action==='lb')partyCycle(-1);if(action==='rb')partyCycle(1);if(action==='b')nightWait()
+   }else if(scene==='transfer'){
+    if(action==='left')transferChoice(0);if(action==='up'||action==='a'||action==='x')transferChoice(1);if(action==='right')transferChoice(2)
+   }
+   return
+  }
+  // Both players can navigate puzzles/menus with only their own half.
+  // E is not intercepted here, preserving the original "egg" debug code.
+  if(dir||['a','x','b','lb','rb'].includes(action)){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(dir){partyNav(action);return}
+   if(e.repeat)return;
+   if(action==='a'||action==='x'){partySelect();return}
+   if(action==='b'){partyBack();return}
+   if(action==='lb')partyCycle(-1);if(action==='rb')partyCycle(1)
+  }
  },true);
  window.addEventListener('keyup',e=>{partyKeys.delete(e.code)},true);
  const clear=()=>{partyKeys.clear();partyTouch.clear();partyFlightTouch=0;partyAltitudeTouch=false;partyFocus=null};
@@ -110,6 +142,7 @@ function partySelect(){
  if(!b)return;if(b.id==='passportPassword'){partyKeyboard();return}if(b.id==='restart'){if(!started){reset();return}if($('#padGuide').open)return;$('#padGuide').showModal();return}
  b.click()
 }
+function partyBack(){if($('#padInput').open)$('#padInput').close();else if($('#padGuide').open)$('#padGuide').close();else if($('#scenes').open)$('#scenes').close();else if(!$('#modal').classList.contains('hidden')&&dialogClose)closeModal();else if(!started&&!passportProfile)partyKeyboard()}
 function partyCycle(step){if(!started||S.stage>=8||S.stage===0||!$('#modal').classList.contains('hidden')||walking)return;for(let i=1;i<=5;i++){const n=(active+step*i+10)%5;if(!S.away.includes(n)){choose(n);break}}}
 function partyFrame(now){
  let pads=[];try{pads=Array.from(navigator.getGamepads?.()||[]).filter(g=>g&&g.connected&&g.mapping==='standard').sort((a,b)=>a.index-b.index)}catch{}
@@ -145,14 +178,14 @@ function partyFrame(now){
   if(pressed('a')||pressed('x'))sumoMoment(scene==='broth'?'dash':'eat');if(pressed('menu'))$('#padGuide').showModal();return
  }
  if(scene==='night'){
-  let dir=directions.filter(k=>partyPads[0][k]||partyMode&&partyPads[1][k]);partyNightDirection=dir;
+  let dir=directions.filter(k=>partyHeld(0,k)||partyMode&&partyHeld(1,k));partyNightDirection=dir;
   if(dir.length){const n=S.journey.night;n.route=[];n.target=null}
   if(pressed('a'))nightInteract();if(pressed('x'))nightDodgeAction();if(pressed('y'))nightToggleMap(S.journey.night);if(pressed('lb'))partyCycle(-1);if(pressed('rb'))partyCycle(1);if(pressed('b'))nightWait();if(pressed('menu'))$('#padGuide').showModal();return
  }else partyNightDirection=[];
  if(scene==='transfer'){if(pressed('left'))transferChoice(0);if(pressed('up')||pressed('a'))transferChoice(1);if(pressed('right'))transferChoice(2);if(pressed('menu'))$('#padGuide').showModal();return}
  if(!count)return;
  if(pressed('menu')){if($('#padGuide').open)$('#padGuide').close();else $('#padGuide').showModal();partyMark(null);return}
- if(pressed('b')){if($('#padInput').open)$('#padInput').close();else if($('#padGuide').open)$('#padGuide').close();else if($('#scenes').open)$('#scenes').close();else if(!$('#modal').classList.contains('hidden')&&dialogClose)closeModal();else if(!started&&!passportProfile)partyKeyboard();return}
+ if(pressed('b')){partyBack();return}
  if(pressed('lb'))partyCycle(-1);if(pressed('rb'))partyCycle(1);
  if(pressed('back')&&passportProfile&&!passportStampTimer&&!$('#padGuide').open&&!$('#padInput').open){$('#egg').classList.remove('hidden');$('#scenes').showModal();return}
  if(pressed('a')){partySelect();return}
@@ -161,4 +194,5 @@ function partyFrame(now){
  if(partyPadPrompt){partyPadPrompt=false;if(!partyFocus)partyNav('right')}
 }
 let partyNightDirection=[];
-if(typeof module!=='undefined')module.exports={partyPadState,partyFlightBalance};
+function partyNightSprint(){return partyMode&&(partyKeys.has('ShiftLeft')||partyKeys.has('ShiftRight'))}
+if(typeof module!=='undefined')module.exports={partyPadState,partyFlightBalance,partyKeyMaps,partyKeyAction};

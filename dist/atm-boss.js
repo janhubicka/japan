@@ -12,8 +12,8 @@ const bossFearQuotes=[
 function startAtmBoss(label,msg){
  if(atmBoss||comic||S.stage!==2||![1,2].includes(active))return;
  const modal=$('#modal'),dialog=modal.querySelector('.dialog');if(!dialog)return;
- const panel=document.createElement('section');panel.className='boss-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Souboj s rozzuřeným bankomatem');
- panel.innerHTML='<header class="boss-head"><div><small>成田空港 · BANKOMAT</small><strong>BITVA O JENY</strong></div><div class="boss-round">空手 · ARCADE</div></header><canvas width="960" height="500" aria-label="Bojová aréna rodiny proti bankomatu"></canvas><div class="boss-instruct" role="status" aria-live="polite"></div><div class="boss-actions">'+bossKeySlots.map(([key,k,n])=>'<button data-move="'+key+'" aria-label="'+n+' ('+k+')"><kbd>'+k+'</kbd><span>'+n+'</span></button>').join('')+'</div><div class="boss-roster" hidden aria-label="Vyber dalšího bojovníka">'+people.map((p,i)=>'<button data-fighter="'+i+'" aria-label="'+p.name+' – '+ATM_FIGHTERS[i].tag+'"><span><kbd>'+(i+1)+'</kbd> '+p.name+'</span><small>'+ATM_FIGHTERS[i].tag+'</small></button>').join('')+'</div><button class="boss-main">Do boje!</button>';
+ const party=typeof partyMode!=='undefined'&&partyMode;const partyLabels={punch:'Q',kick:'E',guard:'R',special:'C'};const panel=document.createElement('section');panel.className='boss-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');panel.setAttribute('aria-label','Souboj s rozzuřeným bankomatem');
+ panel.innerHTML='<header class="boss-head"><div><small>成田空港 · BANKOMAT</small><strong>BITVA O JENY</strong></div><div class="boss-round">空手 · ARCADE</div></header><canvas width="960" height="500" aria-label="Bojová aréna rodiny proti bankomatu"></canvas><div class="boss-instruct" role="status" aria-live="polite"></div><div class="boss-actions">'+bossKeySlots.map(([key,k,n])=>{if(party)k=partyLabels[key]||k;return '<button data-move="'+key+'" aria-label="'+n+' ('+k+')"><kbd>'+k+'</kbd><span>'+n+'</span></button>'}).join('')+'</div><div class="boss-roster" hidden aria-label="Vyber dalšího bojovníka">'+people.map((p,i)=>'<button data-fighter="'+i+'" aria-label="'+p.name+' – '+ATM_FIGHTERS[i].tag+'"><span><kbd>'+(i+1)+'</kbd> '+p.name+'</span><small>'+ATM_FIGHTERS[i].tag+'</small></button>').join('')+'</div><button class="boss-main">Do boje!</button>';
  dialog.hidden=true;modal.append(panel);dialogClose=false;$('#speech').classList.add('hidden');
  S.atmBossAttempts=(S.atmBossAttempts||0)+1;
  const seed=(S.atmBossAttempts*7919+Math.floor(Math.random()*65535))|0;
@@ -32,7 +32,7 @@ function startAtmBoss(label,msg){
   const id=Math.floor(x/192);
   if(id>=0&&id<5&&y>=101&&y<=484&&Math.abs(x-(96+id*192))<=88)bossSelect(id)
  });
- if(atmBoss.duel.humanBoss&&typeof partyTouchButton==='function'){const controls=document.createElement('div');controls.className='party-p2-controls';panel.querySelector('.boss-actions').after(controls);for(const [label,key] of [['P2 ◀','left'],['P2 ▶','right'],['Razítko','x'],['Převod','y'],['Mince','b'],['Účtenka','a'],['Kryt','lb'],['Storno','rb']])partyTouchButton(controls,label,key)}
+ if(atmBoss.duel.humanBoss&&typeof partyTouchButton==='function'){const controls=document.createElement('div');controls.className='party-p2-controls';panel.querySelector('.boss-actions').after(controls);for(const [label,key] of [['J ◀','left'],['L ▶','right'],['U · Razítko','x'],['O · Převod','y'],['P · Mince','b'],['N · Účtenka','a'],['H · Kryt','lb'],['M · Storno','rb']])partyTouchButton(controls,label,key)}
  S.atmFightMusic=true;music.sync();karateAudio.sync();
  panel.querySelector('.boss-main').onclick=bossMain;bossControls(true);panel.querySelector('.boss-main').focus();
 }
@@ -96,7 +96,7 @@ function bossControls(force=false){
   const text=q.panel.querySelector('.boss-instruct');
   text.textContent=q.paused?'Pauza · P / Enter pro pokračování':d.phase==='intro'?'Pohyb A D / šipky, W skok, S dřep. J úder, K kop, L kryt, I Kiai!':d.phase==='lost'?(roster?'Kdo se odváží teď? Vyber 1–5.':'Bankomat vyhrál. Všichni ztuhli strachy.'):d.phase==='won'?'VÍTĚZSTVÍ! „Sumimasen!“ Bankomat se uklání.':d.b.enraged?'REŽIM BEZ LIMITU! Pozor na rychlejší výpady.':'Skákej přes mince, přikrč se pod účtenkou. Útoč zblízka!';
   const main=q.panel.querySelector('.boss-main');main.hidden=d.phase==='lost'&&!d.humanBoss||d.phase==='fight'&&!q.paused;main.disabled=d.phase==='won'&&d.time<.9||d.phase==='lost'&&!roster;
-  if(d.humanBoss)text.textContent=d.phase==='intro'?'P1 cestovatel: WASD, J K L I · P2 bankomat: šipky, N razítko, M převod, , mince, . kryt, Enter účtenka, / storno.':d.phase==='fight'?'P1 vs P2 · vyhraj technikou, načasováním a krytem.':d.phase==='lost'?'P2 BANKOMAT VÍTĚZÍ! Odveta nebo zpět k výběru.':'P1 VÍTĚZÍ! Bankomat se uklání.';
+  if(d.humanBoss)text.textContent=d.phase==='intro'?'P1 WASD, Q úder, E kop, R kryt, C Kiai. P2 J/L (nebo šipky), U razítko, O převod, P mince, H kryt, N účtenka, M storno.':d.phase==='fight'?'P1 vs P2 · vyhraj technikou, načasováním a krytem.':d.phase==='lost'?'P2 BANKOMAT VÍTĚZÍ! Odveta nebo zpět k výběru.':'P1 VÍTĚZÍ! Bankomat se uklání.';
   main.textContent=q.paused?'Pokračovat':(d.phase==='won'||d.phase==='lost')?'Zpět k bankomatu':'Do boje!';
   q.panel.querySelector('.boss-round').textContent=(d.humanBoss?'P1 × P2 · ':'空手 · ')+'KOLO '+q.round;
   q.panel.classList.toggle('roster-active',roster);

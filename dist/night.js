@@ -256,7 +256,7 @@ function setupIsoNight(){
  canvas.addEventListener('pointerdown',isoNightPointer);
 }
 function buildIsoControls(left,right){
- left.innerHTML='<div class="journey-title">POHYB · WASD / ŠIPKY / KLIK NA ULICI</div>';right.innerHTML='<div class="journey-title">PRŮZKUM ČTVRTI</div>';
+ left.innerHTML='<div class="journey-title">'+(typeof partyMode!=='undefined'&&partyMode?'POHYB · P1 WASD / P2 IJKL':'POHYB · WASD / ŠIPKY / KLIK NA ULICI')+'</div>';right.innerHTML='<div class="journey-title">PRŮZKUM ČTVRTI</div>';
  for(const [k,label] of [['arrowleft','←'],['arrowup','↑'],['arrowdown','↓'],['arrowright','→']]){
   const b=document.createElement('button');b.textContent=label;b.className='night-move';b.setAttribute('aria-label',{'arrowleft':'Jít vlevo','arrowup':'Jít nahoru','arrowdown':'Jít dolů','arrowright':'Jít vpravo'}[k]);b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);nightKeys.add(k);const n=S.journey.night;n.route=[];n.target=null};b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>nightKeys.delete(k);b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();nightKeys.add(k)}};b.onkeyup=e=>{if(e.key===' '||e.key==='Enter')nightKeys.delete(k)};left.append(b);
  }
@@ -270,9 +270,9 @@ function buildIsoControls(left,right){
 }
 function refreshIsoControls(n){
  const v=nightClosest(n),b=$('#night-action');if(!b)return;
- b.disabled=!v||n.phase!=='play';b.textContent=v?'E · '+({home:'Zkontrolovat adresu',npc:'Zeptat se na cestu',beer:'Vstoupit do izakaji',food:'Koupit jídlo',drink:'Koupit pití',map:'Vzít mapu'})[v.kind]:'E · Přijdi blíž';const map=$('#night-map-toggle');map.disabled=!n.hasMap||n.phase!=='play';map.textContent=n.hasMap?'M · '+(n.showMap?'Skrýt mapu':'Ukázat mapu'):'Mapa nenalezena';
+ const party=typeof partyMode!=='undefined'&&partyMode,actKey=party?'V/N':'E',mapKey=party?'E/O':'M',dodgeKey=party?'Q/U':'Mezerník';b.disabled=!v||n.phase!=='play';b.textContent=v?actKey+' · '+({home:'Zkontrolovat adresu',npc:'Zeptat se na cestu',beer:'Vstoupit do izakaji',food:'Koupit jídlo',drink:'Koupit pití',map:'Vzít mapu'})[v.kind]:actKey+' · Přijdi blíž';const map=$('#night-map-toggle');map.disabled=!n.hasMap||n.phase!=='play';map.textContent=n.hasMap?mapKey+' · '+(n.showMap?'Skrýt mapu':'Ukázat mapu'):'Mapa nenalezena';
  const dodge=$('#night-dodge'),run=$('#night-sprint'),wait=$('#night-wait');
- if(dodge){dodge.disabled=n.phase!=='play'||n.dodgeCooldown>0||n.stamina<NIGHT_ACTION.dodgeCost||n.wait>0;dodge.classList.toggle('night-alert',!!n.bikeWarning&&!dodge.disabled);dodge.textContent=n.bikeWarning?'Mezerník · UHNOUT!':'Mezerník · Úhyb'}
+ if(dodge){dodge.disabled=n.phase!=='play'||n.dodgeCooldown>0||n.stamina<NIGHT_ACTION.dodgeCost||n.wait>0;dodge.classList.toggle('night-alert',!!n.bikeWarning&&!dodge.disabled);dodge.textContent=dodgeKey+(n.bikeWarning?' · UHNOUT!':' · Úhyb')}
  if(run){run.disabled=n.phase!=='play';run.classList.toggle('night-running',n.sprinting)}
  if(wait){wait.disabled=n.phase!=='play'||n.wait>0;wait.textContent=n.gap>23?'POČKAT · Výprava zaostává':'Počkat na ostatní'}
 }
@@ -297,7 +297,7 @@ function tickIsoNight(n,dt){
  n.gap=Math.max(...n.party.map(x=>nightDist(x,p0)));
  const hasMove=allowed&&(!!dir||n.target!==null),strain=n.gap>29;
  if(strain&&n.clock-n.groupWarning>4){n.groupWarning=n.clock;speak(nightDist(n.party[4],p0)>nightDist(n.party[2],p0)?'Ema':'Tomáš','„Počkejte! Neumíme se teleportovat!“',2900)}
- nightActionTick(n,dt,nightKeys.has('shift'),hasMove&&!strain);
+ nightActionTick(n,dt,(nightKeys.has('shift')||typeof partyNightSprint==='function'&&partyNightSprint()),hasMove&&!strain);
  if(crowd&&n.stress>65&&n.avoid<=0&&allowed&&n.dodge<=0&&n.wait<=0){
   n.avoid=1.35;const cp=nightPosition(crowd.m);n.avoidFrom=cp;if(n.mover.to!==null&&nightDist(nightN(n.mover.to),cp)<nightDist(nightN(n.mover.at),cp))nightReverse(n.mover);n.route=[];n.target=null;
   speak('Eva','„Počkejte, tady je strašně plno! Uhneme jim.“',3800);
@@ -527,7 +527,7 @@ function nightHud(n){
  const warn=n.bikeWarning,slip=n.stumble>0;
  if(warn||slip||n.gap>23||n.wait>0){
   const title=warn?'! POZOR · '+(warn.bike.kind==='delivery'?'ROZVOZ!':'KOLO!'):slip?'MOKRÁ DLAŽBA!':n.wait>0?'Výprava se schází':'Počkejte na ostatní!';
-  const detail=warn?'MEZERNÍK · ÚHYB':slip?'Zpomalte, než se vzpamatují.':n.wait>0?'Síla se obnovuje.':'Zpomalte nebo použijte Počkat.';
+  const detail=warn?(typeof partyMode!=='undefined'&&partyMode?'Q/U · ÚHYB':'MEZERNÍK · ÚHYB'):slip?'Zpomalte, než se vzpamatují.':n.wait>0?'Síla se obnovuje.':'Zpomalte nebo použijte Počkat.';
   round(c,610,19,391,65,8,warn?'#7b3735ef':'#18394def',warn?'#ffd08a':'#93b7c8',2.2);
   txt(c,title,805,44,21,'#fff0c8',900,'center');txt(c,detail,805,66,14,'#f4e0bb',750,'center');
  }

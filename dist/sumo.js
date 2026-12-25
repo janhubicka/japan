@@ -18,19 +18,19 @@ function beginSumo(stage){
  if(stage===12){s.mode='victory';s.phase='done';s.time=0}
  update();sumoControls();setHot();
  if(stage===8)openModal('Druhý den · 両国 Rjógoku','Dnes nás čeká Edo-Tokyo Museum ve čtvrti sumó. Honza chtěl na ranní trénink…','Eva: „Honzo, trénink už skončil.“<br>Honza: „Nevadí. Půjdu se připravit do restaurace. Pak přijde na řadu můj vlastní trénink!“',[{label:'Vyrazit do Rjógoku',primary:true,action:()=>{closeModal();s.phase='play';s.time=0;sumoControls()}}],'',false);
- if(stage===9)openModal('Chanko-nabe · ちゃんこ鍋','Pět mistrů kuchařů vaří vývar na sumó. Až zakřičí „DÓZO!“, misky vyletí do davu.','Chytej misky pohybem <b>← → / A D</b> (nebo kliknutím na zem). Mezerník = krátký sprint. Misky chytají i ostatní sumisté. Nasbírej co nejvíc herní sumó síly!',[{label:'Na vývar!',primary:true,action:()=>{closeModal();s.phase='play';sumoControls()}}],'',false);
- if(stage===10)openModal('Bitva o tácky','Honza a soupeř sedí proti sobě. Pod pokličkami čekají překvapení.','Jakmile se tácek odkryje, stiskni <b>mezerník</b> dříve než soupeř. Bonbón a mochi přidají herní sílu, brokolice Honzu komicky zmenší. Pozor na wasabi a falešný start!',[{label:'Připravit příbory',primary:true,action:()=>{closeModal();s.phase='play';sumoControls()}}],'',false);
+ if(stage===9)openModal('Chanko-nabe · ちゃんこ鍋','Pět mistrů kuchařů vaří vývar na sumó. Až zakřičí „DÓZO!“, misky vyletí do davu.',(typeof partyMode!=='undefined'&&partyMode?'P1 A/D pohyb, Q sprint. P2 U pomáhá sprintovat. Misky chytají i ostatní sumisté.':'Chytej misky pohybem <b>← → / A D</b> (nebo kliknutím na zem). Mezerník = krátký sprint. Misky chytají i ostatní sumisté. Nasbírej co nejvíc herní sumó síly!'),[{label:'Na vývar!',primary:true,action:()=>{closeModal();s.phase='play';sumoControls()}}],'',false);
+ if(stage===10)openModal('Bitva o tácky','Honza a soupeř sedí proti sobě. Pod pokličkami čekají překvapení.','Jakmile se tácek odkryje, stiskni <b>'+(typeof partyMode!=='undefined'&&partyMode?'Q (P1) nebo U (P2)':'mezerník')+'</b> dříve než soupeř. Bonbón a mochi přidají herní sílu, brokolice Honzu komicky zmenší. Pozor na wasabi a falešný start!',[{label:'Připravit příbory',primary:true,action:()=>{closeModal();s.phase='play';sumoControls()}}],'',false);
  if(stage===11)sumoFightBrief(s);
 }
 function sumoFightBrief(s){
- if(s.versus){openModal('Dóhjó · PARTY P1 × P2','Kolo '+(s.opponent+1)+'/3 · Honza proti '+s.op.name+'. Výsledek série rozhodne o šampionovi.','P1 WASD, J tlak, K mawashi/hod, U podmet, L zapřít, I boty. P2 šipky, N tlak, M mawashi/hod, , podmet, . zapřít. Na gamepadech: páčka krok, X tlak, Y mawashi/hod, B podmet, LB zapřít. Počkejte na HAKKEYOI! Vychylte soupeřovo těžiště a vykročte do strany, pak teprve házejte.',[{label:'Na dóhjó!',primary:true,action:()=>{closeModal();s.phase='play';sumoControls()}}],'',false);return}
+ if(s.versus){openModal('Dóhjó · PARTY P1 × P2','Kolo '+(s.opponent+1)+'/3 · Honza proti '+s.op.name+'. Výsledek série rozhodne o šampionovi.','P1 WASD, Q tlak, E mawashi/hod, F podmet, R zapřít, C boty. P2 IJKL (nebo šipky), U tlak, O mawashi/hod, P podmet, H zapřít. Na gamepadech: páčka krok, X tlak, Y mawashi/hod, B podmet, LB zapřít. Počkejte na HAKKEYOI! Vychylte soupeřovo těžiště a vykročte do strany, pak teprve házejte.',[{label:'Na dóhjó!',primary:true,action:()=>{closeModal();s.phase='play';sumoControls()}}],'',false);return}
  openModal('Dóhjó · '+s.op.name,'Zápas '+(s.opponent+1)+'/3. '+(s.fear>.45?'Soupeř se třese před obřím Honzou!':s.power<25?'Hubený Honza má rychlost jako český sumista Takanoyama. Vyhraj technikou!':'Síla i obratnost rozhodují. Vytlač nebo poval soupeře.'),
  'Počkej na <b>HAKKEYOI!</b> · <b>W A S D / šipky</b> krok všemi směry. Drž <b>J</b> pro souvislé tlačení, ne údery! <b>L</b> = zapřít se, při cizím úchopu přidej krok stranou. <b>K</b> uchop mawashi v otevřeném postoji; nejprve táhni zpět a pak krokem do strany vychyl soupeře. Až se rozsvítí HOD, stiskni K znovu. <b>U</b> podmet v oslabené rovnováze. <b>I</b> obuj kovové boty. Šetři výdrž!',
  [{label:'Připravit se k zápasu',primary:true,action:()=>{closeModal();s.phase='play';sumoControls()}}],'',false)
 }
 function sumoTask(){
  const s=sumoState();
- return ({8:['Druhý den v Rjógoku','Navštivte Edo-Tokyo Museum. Honza má nový plán.'],9:['Chytej chanko-nabe!','Pohyb A D / šipky, mezerník sprint. Sleduj křik a dráhu misky.'],10:['Poraz soupeře u stolu','Mezerník po odkrytí tácku. Nenech se oklamat zeleninou!'],11:['Sumó turnaj · '+(s?.opponent+1||1)+'/3','WASD krok · drž J tlak · L zapři se · K mawashi/hod · U podmet.'],12:[s?.versus?(s.partyWins[0]>s.partyWins[1]?'P1 Honza, šampion!':'P2, šampion!'):'Honza, šampion Rjógoku!','Výprava slaví nečekané vítězství.']})[S.stage]||['Rjógoku','Sumó']
+ return ({8:['Druhý den v Rjógoku','Navštivte Edo-Tokyo Museum. Honza má nový plán.'],9:['Chytej chanko-nabe!',typeof partyMode!=='undefined'&&partyMode?'P1 A/D, Q sprint · P2 U sprint.':'Pohyb A D / šipky, mezerník sprint. Sleduj křik a dráhu misky.'],10:['Poraz soupeře u stolu',typeof partyMode!=='undefined'&&partyMode?'Q (P1) nebo U (P2) po odkrytí tácku.':'Mezerník po odkrytí tácku. Nenech se oklamat zeleninou!'],11:['Sumó turnaj · '+(s?.opponent+1||1)+'/3',s?.versus?'P1 WASD · Q E F R C | P2 IJKL · U O P H':'WASD krok · drž J tlak · L zapři se · K mawashi/hod · U podmet.'],12:[s?.versus?(s.partyWins[0]>s.partyWins[1]?'P1 Honza, šampion!':'P2, šampion!'):'Honza, šampion Rjógoku!','Výprava slaví nečekané vítězství.']})[S.stage]||['Rjógoku','Sumó']
 }
 function sumoInventory(){const s=sumoState();return !s?[]:['💪 Sumó síla '+s.power,'🍜 '+s.broths+' misek','🏆 '+s.bouts+'/3']}
 function sumoMoment(kind){
@@ -48,12 +48,12 @@ function sumoControls(){
   }else btn.onclick=action;return btn
  }
  if(s.mode==='museum')b('Do restaurace Chanko',()=>travel(9));
- else if(s.mode==='broth'){b('◀ A / ←',null,'left');b('Mezerník · Sprint',()=>sumoMoment('dash'));b('D / → ▶',null,'right')}
- else if(s.mode==='food')b('MEZERNÍK · SNÍST!',()=>sumoMoment('eat')).classList.add('sumo-eat');
- else if(s.mode==='fight'){if(s.versus)info.textContent='P1 WASD/J K U L I · P2 šipky/N M , .';b('◀ A',null,'left');b('D ▶',null,'right');b('▲ W',null,'up');b('▼ S',null,'down');b('J · TLAK',null,'drive').id='sumo-drive';b('K · Mawashi',()=>sumoMoment('grapple')).id='sumo-grip';b('U · Podmet',()=>sumoMoment('sweep')).id='sumo-sweep';b('L · Zapřít',null,'guard');b('I · Boty',()=>sumoMoment('boots')).id='sumo-boots'}
+ else if(s.mode==='broth'){b('◀ A / ←',null,'left');b(typeof partyMode!=='undefined'&&partyMode?'Q / U · Sprint':'Mezerník · Sprint',()=>sumoMoment('dash'));b('D / → ▶',null,'right')}
+ else if(s.mode==='food')b(typeof partyMode!=='undefined'&&partyMode?'Q / U · SNÍST!':'MEZERNÍK · SNÍST!',()=>sumoMoment('eat')).classList.add('sumo-eat');
+ else if(s.mode==='fight'){if(s.versus)info.textContent='P1 WASD/Q E F R C · P2 IJKL/U O P H';b('◀ A',null,'left');b('D ▶',null,'right');b('▲ W',null,'up');b('▼ S',null,'down');b(s.versus?'Q · TLAK':'J · TLAK',null,'drive').id='sumo-drive';b(s.versus?'E · Mawashi':'K · Mawashi',()=>sumoMoment('grapple')).id='sumo-grip';b(s.versus?'F · Podmet':'U · Podmet',()=>sumoMoment('sweep')).id='sumo-sweep';b(s.versus?'R · Zapřít':'L · Zapřít',null,'guard');b(s.versus?'C · Boty':'I · Boty',()=>sumoMoment('boots')).id='sumo-boots'}
  if(s.mode==='fight'&&s.versus&&typeof partyTouchButton==='function'){const group=document.createElement('div');group.className='party-p2-controls';root.append(group);
-  for(const [label,key] of [['P2 ◀','left'],['P2 ▶','right'],['P2 ▲','up'],['P2 ▼','down'],['P2 tlak','x'],['P2 kryt','lb']])partyTouchButton(group,label,key);
-  partyTouchButton(group,'P2 mawashi','y',()=>sumoAttack(s,'grapple',false));partyTouchButton(group,'P2 podmet','b',()=>sumoAttack(s,'sweep',false));
+  for(const [label,key] of [['J ◀','left'],['L ▶','right'],['I ▲','up'],['K ▼','down'],['U · Tlak','x'],['H · Kryt','lb']])partyTouchButton(group,label,key);
+  partyTouchButton(group,'O · Mawashi','y',()=>sumoAttack(s,'grapple',false));partyTouchButton(group,'P · Podmet','b',()=>sumoAttack(s,'sweep',false));
  }
  if(s.mode==='victory')b('Znovu do Rjógoku',()=>{S.sumo=newSumo(Date.now());travel(8)});
 }
@@ -237,7 +237,7 @@ function sumoDrawFoodItem(id,x,y,sc){
  c.restore()
 }
 function sumoDrawFood(s){
- sumoDrawBackground('food');sumoBanner('お食事 · BITVA O TÁCKY','Čekej na odkrytí — MEZERNÍK!',Math.min(s.deck.length,s.index+1)+' / '+s.deck.length);
+ sumoDrawBackground('food');sumoBanner('お食事 · BITVA O TÁCKY',typeof partyMode!=='undefined'&&partyMode?'Čekej na odkrytí — Q / U!':'Čekej na odkrytí — MEZERNÍK!',Math.min(s.deck.length,s.index+1)+' / '+s.deck.length);
  const activeDish=s.deck[Math.min(s.index,s.deck.length-1)],resolved=s.dishPhase==='result',open=s.dishPhase==='open';
  // Characters occupy opposite ends of the long table, both lunge on a grab.
  const lunge=resolved?Math.sin(Math.min(1,s.dishAge/.68)*Math.PI)*53:0;
@@ -260,150 +260,184 @@ function sumoDrawFood(s){
  sumoMeter(20,103,236,s.power,85,'HONZA · SUMÓ SÍLA','#e8c46d');sumoMeter(1020,103,240,s.enemyFood,s.deck.length,'SOUPEŘ · TÁCKY','#d48166');
  if(s.noteTime>0&&resolved)sumoBubble(640,383,s.note,480)
 }
-// Low three-quarter/profile stance; feet, knees, pelvis, shoulders and hands
-// share a pose. Unlike the restaurant caricature, the arena animation is
-// based on weight transfer between planted feet and visible physical contact.
+// A continuous 2.5D rig: body heading is the world-space direction towards
+// the opponent, not a +/- sprite flip. Ground anchors are model feet.
 function sumoBoutPose(s,a,b,player){
  const big=player?sumoPowerSize(s):1.04+s.opponent*.15;
- const mass=sumoClamp((big-.43)/1.64,0,1),n=sumoVec(a,b),face=n.x>=0?1:-1,depth=n.z;
- let x=a.x,z=a.z,angle=0,drop=0,reach=0,rotate=0,falling=false;
- const f=s.fall,loser=f&&(f.loser===(player?'player':'rival'));
- const q=f?sumoClamp(f.age/1.12,0,1):0;
+ const mass=sumoClamp((big-.43)/1.64,0,1),base=sumoVec(a,b);
+ let x=a.x,z=a.z,angle=0,drop=0,reach=0,falling=false,rotation=0;
+ const f=s.fall,loser=f&&(f.loser===(player?'player':'rival')),q=f?sumoClamp(f.age/1.12,0,1):0;
  if(loser){
   falling=true;
-  const tip=sumoClamp((q-.14)/.75,0,1),smooth=tip*tip*(3-2*tip);
+  const smooth=sumoRig.smooth((q-.14)/.75);
   if(f.kind==='throw'){
-   const ang=Math.atan2(f.dz,f.dx)+face*1.35*smooth,rad=Math.hypot(f.ax-f.bx,f.az-f.bz)*(1-.20*smooth);
-   x=f.bx+Math.cos(ang)*rad;z=f.bz+Math.sin(ang)*rad;
-   angle=f.dir*(.12+1.35*smooth);drop=64*smooth;rotate=smooth;
-  }else{
-   x=f.ax+f.dx*32*smooth;z=f.az+f.dz*32*smooth;
-   angle=f.dir*1.42*smooth;drop=62*smooth;rotate=smooth;
-  }
- }else if(f){
-  // The thrower shifts the hips and turns over a firmly planted front foot.
-  angle=-f.dir*Math.sin(q*Math.PI)*.17;reach=Math.sin(q*Math.PI)*12;
- }
- const scale=1.12+(z/378)*.08,ground=574+z*.25,stance=s.start>0?.98:a.stance;
+   const ang=Math.atan2(f.dz,f.dx)+(f.dir||1)*1.35*smooth,rad=Math.hypot(f.ax-f.bx,f.az-f.bz)*(1-.20*smooth);
+   x=f.bx+Math.cos(ang)*rad;z=f.bz+Math.sin(ang)*rad;angle=f.dir*(.12+1.35*smooth);drop=56*smooth;rotation=smooth;
+  }else{x=f.ax+f.dx*32*smooth;z=f.az+f.dz*32*smooth;angle=f.dir*1.42*smooth;drop=54*smooth;rotation=smooth}
+ }else if(f){angle=-f.dir*Math.sin(q*Math.PI)*.17;reach=Math.sin(q*Math.PI)*12}
+ // Face the opponent in both depth and horizontal directions. During the
+ // final fall the torso turns continuously with the direction of the throw.
+ let n=base;
+ if(falling&&f.kind==='throw'){const v=sumoVec({x,z},b);n={x:v.x,z:v.z}}
+ const face=n.x>=0?1:-1,scale=1.12+z/378*.08,ground=574+z*.25,stance=s.start>0?.98:a.stance;
  const pace=Math.min(1,Math.hypot(a.vx||0,a.vz||0)/67),stride=Math.sin(a.walk)*pace;
- const crouch=stance*24,hipY=-71+crouch*.68,hipX=-face*(9+mass*8),lean=s.start>0?.49:a.lean;
- const shoulderX=hipX+face*(lean*81+reach),shoulderY=hipY-(68+mass*7),headX=shoulderX+face*(14+lean*19),headY=shoulderY-34;
+ const crouch=stance*24,hipH=71-crouch*.68,hipF=-(9+mass*8),lean=s.start>0?.49:a.lean;
+ const shoulderF=hipF+lean*81+reach,shoulderH=hipH+68+mass*7,headF=shoulderF+14+lean*19,headH=shoulderH+34;
  const hipW=30+mass*61,bodyW=33+mass*68,legW=15+mass*25,armW=13+mass*20;
- const P=(xx,yy)=>{const cx=hipX,cy=hipY,rx=xx-cx,ry=yy-cy;return [x+scale*(cx+rx*Math.cos(angle)-ry*Math.sin(angle)),ground+drop+scale*(cy+rx*Math.sin(angle)+ry*Math.cos(angle))]};
- const feet=[],worldFeet=sumoFeet(s,a,b,player);
- for(let i=0;i<2;i++){
-  const front=i===1,sg=front?1:-1,spread=22+mass*17+stance*13;
-  let fx=hipX+face*(sg*spread+stride*sg*12),fy=-4+(front?depth*4:-depth*4);
-  if(a.attack?.kind==='sweep'&&front){const v=sumoClamp(a.attack.age/a.attack.wind,0,1);fx+=face*(24+44*v);fy-=Math.sin(v*Math.PI/2)*10}
-  if(falling&&front)fy-=Math.sin(rotate*Math.PI*.85)*56;
-  const kneeX=hipX+face*(front?spread*.85:spread*.19)+stride*sg*7,kneeY=hipY*.47+(front?3:0);
-  const world=worldFeet[i],foot=falling||a.attack?.kind==='sweep'&&front?P(fx,fy):[world.x,574+world.z*.25-4];
-  feet.push({hip:P(hipX+sg*hipW*.17,hipY+5),knee:P(kneeX,kneeY),foot,front})
- }
- const torso={hip:P(hipX,hipY),shoulder:P(shoulderX,shoulderY),head:P(headX,headY),belt:P(hipX+face*hipW*.52,hipY-9),farShoulder:P(shoulderX-face*7,shoulderY+5),nearShoulder:P(shoulderX+face*6,shoulderY+12)};
- return {a,player,mass,big,n,face,scale,ground,x,z,angle,drop,reach,hipX,hipY,shoulderX,shoulderY,headX,headY,hipW,bodyW,legW,armW,feet,torso,P,falling,
+ const frame=sumoRigFrame(x,z,n,scale,angle,drop,hipH),{local:L,project:P}=frame;
+ const hip=L(hipF,0,hipH),shoulder=L(shoulderF,0,shoulderH),head=L(headF,0,headH);
+ const hips=[-1,1].map(side=>L(hipF,side*(10+mass*19),hipH-4));
+ const worldFeet=sumoFeet(s,a,b,player);
+ const feet=worldFeet.map((world,i)=>{
+  const sg=i?1:-1,step=pace*(a.guard||a.drive?.45:1)*Math.max(0,Math.sin(a.walk)*sg)*5;
+  let goal={x:world.x+x-a.x,z:world.z+z-a.z,h:4+step};
+  if(falling&&i===1)goal.h+=Math.sin(rotation*Math.PI*.85)*33;
+  return {goal,hipWorld:hips[i],side:sg,front:i===1,depth:world.z+z-a.z}
+ });
+ const pole={x:n.x*.95-frame.side.x*.12,z:n.z*.95-frame.side.z*.12,h:-.22};
+ const solveFoot=(f,goal=f.goal)=>{
+  const limb=sumoRigLimb(f.hipWorld,goal,48+mass*9,48+mass*8,{x:pole.x+frame.side.x*f.side*.23,z:pole.z+frame.side.z*f.side*.23,h:pole.h});
+  f.limb=limb;f.hip=P(limb.start);f.knee=P(limb.joint);f.foot=P(limb.end);f.depth=limb.end.z;return f
+ };
+ feet.forEach(f=>solveFoot(f));
+ const shoulders=[-1,1].map(side=>({side,point:L(shoulderF,side*(15+mass*26),shoulderH-5)})).sort((a,b)=>a.point.z-b.point.z);
+ const torso={hip:P(hip),shoulder:P(shoulder),head:P(head),belt:P(L(hipF+8,0,hipH+7))};
+ return {a,player,mass,big,n,face,scale,ground,x,z,angle,drop,reach,hipH,hipF,shoulderF,shoulderH,headF,headH,hipW,bodyW,legW,armW,feet,torso,hip,shoulder,head,L,P,solveFoot,shoulders,falling,
   skin:player?'#edbd93':'#dcb086',dark:player?'#b57e5f':'#a87554',edge:'#47312a',hair:player?'#654536':'#242a27',color:player?'#496e91':s.op.color}
 }
 function sumoBoutArm(s,pose,other,far){
- const {a,player,skin,edge,scale,mass,face,torso}=pose,owner=player?'player':'rival';
+ const {a,player,skin,edge,scale,mass,n}=pose,owner=player?'player':'rival';
  const grasp=s.grip?.owner===owner&&(s.fall?.age??0)<.85;
  const contact=s.clinch||s.grip||s.fall&&s.fall.age<.9;
- const shoulder=far?torso.farShoulder:torso.nearShoulder;
+ const joint=pose.shoulders[far?0:1],shoulder=joint.point;
  let target;
- if(s.start>0){target=[pose.x+face*(far?19:31)*scale,pose.ground-8*scale]}
- else if(contact&&grasp&&!far){target=other.torso.belt.slice();target[0]-=other.face*other.hipW*.15*other.scale;target[1]+=3}
- else if(contact&&(a.drive||a.guard||grasp||a.attack?.kind==='grapple')){
-  target=[other.torso.shoulder[0]+other.face*(far?7:13)*other.scale,other.torso.shoulder[1]+(far?13:28)*other.scale]
- }else if(contact){target=[other.torso.shoulder[0]-other.face*13*other.scale,other.torso.shoulder[1]+35*other.scale]}
- else{target=[shoulder[0]+face*(far?23:36)*scale,shoulder[1]+(far?33:39)*scale]}
- if(pose.falling){target=[pose.x+face*58*scale,pose.ground+pose.drop-14*scale]}
- let vx=target[0]-shoulder[0],vy=target[1]-shoulder[1],d=Math.hypot(vx,vy)||1,max=(91+mass*18)*scale;
- if(d>max){target=[shoulder[0]+vx/d*max,shoulder[1]+vy/d*max];vx=target[0]-shoulder[0];vy=target[1]-shoulder[1]}
- const elbow=[shoulder[0]+vx*.43-face*(far?11:21)*scale,shoulder[1]+vy*.55+(far?14:22)*scale];
- const w=(pose.armW-(far?3:0))*scale;
- line(c,[shoulder,elbow,target],edge,w+4);line(c,[shoulder,elbow,target],far?pose.dark:skin,w);
- // The near hand closes *around* the cloth; drive palms remain open.
- if(grasp&&!far){round(c,target[0]-9*scale,target[1]-7*scale,18*scale,15*scale,5*scale,skin,edge,2);for(let j=0;j<3;j++)line(c,[[target[0]-5*scale+j*4*scale,target[1]-4*scale],[target[0]-4*scale+j*4*scale,target[1]+3*scale]],pose.dark,1.3)}
- else{ellipse(c,target[0],target[1],7*scale,10*scale,skin,edge,2);for(let i=0;i<3;i++)line(c,[[target[0]+face*2*scale,target[1]-6*scale+i*4*scale],[target[0]+face*6*scale,target[1]-8*scale+i*4*scale]],pose.dark,1.2)}
+ if(s.start>0)target=pose.L(31,joint.side*12,8);
+ else if(contact&&grasp&&!far){
+  // Choose the side of the opponent's belt physically nearest this hand.
+  const sides=[-1,1].map(side=>other.L(other.hipF+5,side*other.hipW*.47,other.hipH+6));
+  target=sides.sort((u,v)=>sumoRig.len(sumoRig.sub(u,shoulder))-sumoRig.len(sumoRig.sub(v,shoulder)))[0]
+ }else if(contact){
+  // Reach toward the torso, not an arbitrary screen-space offset.
+  const sides=[-1,1].map(side=>other.L(other.shoulderF+6,side*(12+other.mass*20),other.shoulderH-(a.guard?16:31)));
+  target=sides.sort((u,v)=>sumoRig.len(sumoRig.sub(u,shoulder))-sumoRig.len(sumoRig.sub(v,shoulder)))[far?1:0]
+ }else target=pose.L(pose.shoulderF+(far?24:35),joint.side*(21+mass*16),pose.shoulderH-41);
+ if(pose.falling)target=pose.L(58,joint.side*25,18);
+ const pole={x:-n.x*.35-pose.n.z*joint.side*.85,z:-n.z*.35+pose.n.x*joint.side*.85,h:-.85};
+ const limb=sumoRigLimb(shoulder,target,47+mass*12,46+mass*12,pole),path=[limb.start,limb.joint,limb.end].map(pose.P),hand=path[2],w=(pose.armW-(far?3:0))*scale;
+ line(c,path,edge,w+4);line(c,path,far?pose.dark:skin,w);
+ const [hx,hy]=hand;
+ if(grasp&&!far){round(c,hx-9*scale,hy-7*scale,18*scale,15*scale,5*scale,skin,edge,2);for(let j=0;j<3;j++)line(c,[[hx-5*scale+j*4*scale,hy-4*scale],[hx-4*scale+j*4*scale,hy+3*scale]],pose.dark,1.3)}
+ else{ellipse(c,hx,hy,7*scale,10*scale,far?pose.dark:skin,edge,2);for(let i=0;i<3;i++)line(c,[[hx+n.x*2*scale,hy-6*scale+i*4*scale],[hx+n.x*6*scale,hy-8*scale+i*4*scale]],pose.dark,1.2)}
 }
 function sumoBoutDrawBody(s,pose,other){
- const {a,player,face,scale,mass,skin,dark,edge,hair,color,hipX,hipY,hipW,bodyW,shoulderX,shoulderY,headX,headY,P}=pose;
+ const {a,player,n,scale,mass,skin,dark,edge,hair,color,hipW,bodyW}=pose;
  c.save();
- ellipse(c,pose.x,pose.ground+2,(hipW+31)*scale,10*scale,'#2a211e45');
- const leg=(f,i)=>{
-  const w=(pose.legW-(i?0:3))*scale;
-  line(c,[f.hip,f.knee,f.foot],edge,w+5);line(c,[f.hip,f.knee,f.foot],i?skin:dark,w);
-  const x=f.foot[0],y=f.foot[1],fw=(23+mass*18)*scale,footColor=a.boots>0?'#99b6c4':i?skin:dark;
-  c.save();c.translate(x,y);if(pose.falling)c.rotate(pose.angle*.5);
-  round(c,-fw*.45,-10*scale,fw,13*scale,6*scale,footColor,edge,2);
-  if(a.boots>0)round(c,-fw*.44,-3*scale,fw,5*scale,2,'#496773',null);
-  else for(let j=0;j<3;j++)line(c,[[face*(fw*.39-j*3*scale),-4*scale],[face*(fw*.39-j*3*scale),1*scale]],dark,1);
+ const leg=(f,near)=>{
+  const w=(pose.legW-(near?0:3))*scale;
+  line(c,[f.hip,f.knee,f.foot],edge,w+5);line(c,[f.hip,f.knee,f.foot],near?skin:dark,w);
+  const x=f.foot[0],y=f.foot[1],fw=(23+mass*18)*scale,footColor=a.boots>0?'#99b6c4':near?skin:dark;
+  c.save();c.translate(x,y);
+  const footYaw=Math.atan2(n.z*.25,n.x),footScale=.66+.34*Math.abs(n.x);
+  c.rotate(footYaw+pose.angle);c.scale(footScale,1);
+  round(c,-fw*.36,-10*scale,fw,13*scale,6*scale,footColor,edge,2);
+  if(a.boots>0)round(c,-fw*.35,-3*scale,fw,5*scale,2,'#496773',null);
+  else for(let j=0;j<3;j++)line(c,[[fw*.45-j*3*scale,-4*scale],[fw*.45-j*3*scale,1*scale]],dark,1);
   c.restore()
  };
- leg(pose.feet[0],0);sumoBoutArm(s,pose,other,true);leg(pose.feet[1],1);
- // The pelvis is the pivot. Belly and chest are rounded in profile, shoulders
- // rise and fall with the stance; the waist is wrapped in a visible mawashi.
- const path=pts=>{c.beginPath();const a=P(...pts[0]);c.moveTo(...a);for(let i=1;i<pts.length;i+=3)c.bezierCurveTo(...P(...pts[i]),...P(...pts[i+1]),...P(...pts[i+2]));c.closePath()};
- const f=face,bw=bodyW,hw=hipW,hy=hipY,sx=shoulderX,sy=shoulderY;
- path([[sx-f*bw*.57,sy-5],[sx-f*bw*.80,sy+16],[hipX-f*bw*.90,hy-34],[hipX-f*hw*.67,hy],
- [hipX-f*hw*.48,hy+11],[hipX+f*hw*.45,hy+13],[hipX+f*hw*.62,hy-2],
- [hipX+f*bw*1.11,hy-22],[sx+f*bw*.74,sy+20],[sx+f*bw*.50,sy-4],
- [sx+f*bw*.27,sy-19],[sx-f*bw*.37,sy-17],[sx-f*bw*.57,sy-5]]);
- const g=c.createLinearGradient(...P(sx-f*bw*.7,sy),...P(sx+f*bw*.9,sy+48));g.addColorStop(0,dark);g.addColorStop(.38,skin);g.addColorStop(1,'#f1c79e');
- c.fillStyle=g;c.fill();c.strokeStyle=edge;c.lineWidth=3.2*scale;c.stroke();
- // Belt is wrapped snugly around the pelvis; its knot and vertical sash turn
- // with the hips instead of floating as the body bends.
- const belt=[P(hipX-f*hw*.72,hy-14),P(hipX+f*hw*.77,hy-14),P(hipX+f*hw*.70,hy+4),P(hipX-f*hw*.69,hy+4)];
- poly(c,belt,color,edge,2.4*scale);
- for(let i=1;i<3;i++)line(c,[P(hipX-f*hw*.60,hy-14+i*5),P(hipX+f*hw*.68,hy-14+i*5)],'#ffffff38',1.8*scale);
- const front=hipX+f*hw*.61;
- poly(c,[P(front-f*8,hy-12),P(front+f*13,hy-9),P(front+f*10,hy+22),P(front-f*4,hy+19)],color,edge,1.8*scale);
- for(let i=0;i<4;i++)line(c,[P(front-f*3+i*f*4,hy+4),P(front-f*4+i*f*4,hy+21)],'#d6b075',1.2*scale);
- // Head in profile: eyes look at the opponent, nose and topknot/beard turn
- // with the lean. Exaggerated body-size comedy remains intact.
+ const feet=pose.feet.slice().sort((u,v)=>u.depth-v.depth);
+ leg(feet[0],false);sumoBoutArm(s,pose,other,true);leg(feet[1],true);
+ // The body widens continuously from profile to front/back view. Its
+ // silhouette stays centered on the pelvis rather than sliding sideways.
+ const hip=pose.torso.hip,shoulder=pose.torso.shoulder;
+ const F=n.x,Z=n.z,side=Math.abs(Z),wide=(profile,front)=>Math.hypot(profile*F,front*Z)*scale;
+ const bw=wide(bodyW*.68,bodyW*.87),hw=wide(hipW*.67,hipW*.82);
+ const tilt=pose.angle,rot=(x,y)=>[Math.cos(tilt)*x-Math.sin(tilt)*y,Math.sin(tilt)*x+Math.cos(tilt)*y];
+ const at=(base,x,y)=>{const [rx,ry]=rot(x,y);return [base[0]+rx,base[1]+ry]};
+ const B=(base,x,y)=>at(base,x,y*scale);
+ const belly=F*bw*.19,back=F*bw*.10;
+ c.beginPath();c.moveTo(...B(shoulder,-bw*.78,-6));
+ c.bezierCurveTo(...B(shoulder,-bw*1.05,15),...B(hip,-bw*1.04-back,-33),...B(hip,-hw,2));
+ c.bezierCurveTo(...B(hip,-hw*.82,14),...B(hip,hw*.82,14),...B(hip,hw,2));
+ c.bezierCurveTo(...B(hip,bw*1.04+belly,-33),...B(shoulder,bw*1.05,15),...B(shoulder,bw*.78,-6));
+ c.bezierCurveTo(...B(shoulder,bw*.37,-21),...B(shoulder,-bw*.37,-21),...B(shoulder,-bw*.78,-6));c.closePath();
+ const grad=c.createLinearGradient(...B(hip,-bw*.8,-40),...B(hip,bw*.85,10));grad.addColorStop(0,dark);grad.addColorStop(.38,skin);grad.addColorStop(1,'#f1c79e');
+ c.fillStyle=grad;c.fill();c.strokeStyle=edge;c.lineWidth=3.1*scale;c.stroke();
+ // Subtle contour: profile belly shifts forward, chest/back follows yaw.
+ if(Z>.12){c.save();c.globalAlpha=Math.min(.65,Z);line(c,[B(shoulder,-bw*.52,22),B(shoulder,0,28),B(shoulder,bw*.52,22)],dark,2*scale);ellipse(c,...B(hip,F*bw*.25,-20),2.3*scale,2.4*scale,dark);c.restore()}
+ else if(Z<-.18){c.save();c.globalAlpha=Math.min(.65,-Z);line(c,[B(shoulder,0,9),B(hip,0,-13)],dark,2*scale);c.restore()}
+ const belt=[B(hip,-hw*1.04,-14),B(hip,hw*1.04,-14),B(hip,hw*.94,5),B(hip,-hw*.94,5)];
+ poly(c,belt,color,edge,2.4*scale);for(let i=1;i<3;i++)line(c,[B(hip,-hw*.93,-14+i*5),B(hip,hw*.93,-14+i*5)],'#ffffff38',1.8*scale);
+ const front=F*hw*.67;
+ if(Z>-.38){c.save();c.globalAlpha=Math.min(1,(Z+.38)*2.5);poly(c,[B(hip,front-8*scale,-10),B(hip,front+12*scale,-10),B(hip,front+9*scale,21),B(hip,front-7*scale,20)],color,edge,1.8*scale);
+ for(let i=0;i<4;i++)line(c,[B(hip,front-5*scale+i*4*scale,5),B(hip,front-6*scale+i*4*scale,19)],'#d6b075',1.2*scale);c.restore()}
+ if(Z<.15){c.save();c.globalAlpha=Math.min(1,(.15-Z)*2.5);ellipse(c,...B(hip,-F*hw*.67,-7),9*scale,7*scale,color,edge,2);c.restore()}
+ // Face tracks world yaw: profile, frontal and rear views. The far eye is
+ // gradually occluded as the head turns, rather than instant left/right flips.
  const head=pose.torso.head;
- c.save();c.translate(...head);c.rotate(pose.angle+face*(a.drive?.12:.04));c.scale(scale*face,scale);
- ellipse(c,-4,-1,25+mass*6,32,skin,edge,2.6);
- ellipse(c,-21,1,7,10,dark,edge,1.8);
- poly(c,[[14,-11],[29,-6],[34,0],[24,4],[22,10]],skin,edge,1.9);
+ c.save();c.translate(...head);c.rotate(pose.angle+n.x*(a.drive?.12:.04));c.scale(scale,scale);
+ const headW=25+mass*6+side*3,headShift=F*1.6;
+ ellipse(c,headShift,-1,headW,32,skin,edge,2.5);
+ const faceVis=sumoClamp((Z+.58)*1.8,0,1);
+ const earX=-F*headW*.64;
+ ellipse(c,earX,1,6,9,dark,edge,1.6);
+ if(side>.30){c.save();c.globalAlpha=sumoClamp(side*1.7,0,1);ellipse(c,-headW*.91,1,5,8,skin,edge,1.4);ellipse(c,headW*.91,1,5,8,skin,edge,1.4);c.restore()}
  if(player){
-  poly(c,[[-25,-8],[-29,-22],[-13,-34],[12,-34],[25,-22],[20,-10],[12,-23],[-7,-24],[-17,-10]],hair,edge,2);
-  poly(c,[[-15,11],[-3,17],[10,15],[23,7],[24,16],[11,29],[-4,27],[-16,22]],hair,edge,1.5);
-  round(c,4,-13,23,16,4,null,edge,2.4);line(c,[[4,-7],[-18,-9]],edge,2.4)
+  poly(c,[[-headW,-9],[-headW-2,-22],[-13,-34],[12,-34],[headW+1,-22],[headW,-11],[13,-24],[-10,-24],[-headW*.7,-8]],hair,edge,1.8);
  }else{
-  ellipse(c,-15,-32,12,10,hair,edge,1.8);
-  poly(c,[[-27,-10],[-27,-23],[-11,-32],[14,-30],[23,-21],[18,-13],[9,-19],[-18,-16]],hair,edge,2)
+  ellipse(c,-F*13,-32,12,10,hair,edge,1.8);poly(c,[[-headW,-11],[-headW,-24],[-11,-32],[14,-30],[headW,-21],[headW,-13],[9,-19],[-headW*.68,-16]],hair,edge,1.8)
  }
- if(!player&&a.fright){ellipse(c,13,-5,7,9,'#fff6dd',edge,1.5);ellipse(c,15,-3,3,4,edge);ellipse(c,20,13,6,9,'#8e483e');for(let i=0;i<3;i++)ellipse(c,31+i*5,-17+(t*24+i*12)%28,3,5,'#b4e8eb','#447e96',1)}
- else{line(c,[[4,-13],[21,-16]],hair,2.4);ellipse(c,15,-5,3,4,edge);line(c,[[17,12],[25,10]],'#8f4e3a',2.2)}
+ if(Z<-.1){c.save();c.globalAlpha=sumoClamp(-Z*1.7,0,1);ellipse(c,0,-9,headW*.92,22,hair,null);c.restore()}
+ if(faceVis>0){
+  c.save();c.globalAlpha=faceVis;
+  const nose=F*(headW*.72),nx=F*(headW*.96+4);
+  if(Math.abs(F)>.43)poly(c,[[nose-F*4,-11],[nx,-5],[nx+F*3,1],[nose+F*2,5],[nose,9]],skin,edge,1.7);
+  else ellipse(c,nose,2,4.4,6,skin,dark,1.3);
+  if(player){const bx=F*7;poly(c,[[bx-15,11],[bx-8,17],[bx+8,17],[bx+20*F+6,9],[bx+headW*.64,18],[bx+10,29],[bx-8,29],[bx-headW*.63,20]],hair,edge,1.2)}
+  const eyes=[];
+  for(const sign of [-1,1]){
+   const vis=sumoClamp(.50+Z*.85+sign*F*.85,0,1);
+   if(vis<.05)continue;
+   const ex=F*12-Z*sign*12;eyes.push(ex);c.save();c.globalAlpha*=vis;
+   if(!player&&a.fright){ellipse(c,ex,-5,6,8,'#fff6dd',edge,1.3);ellipse(c,ex+F*1.5,-4,2.8,3.8,edge)}
+   else{line(c,[[ex-5,-13],[ex+5,-15]],hair,2);ellipse(c,ex,-5,3,4,edge)}
+   if(player)round(c,ex-8,-13,16,16,4,null,edge,2);
+   c.restore()
+  }
+  if(player&&eyes.length===2)line(c,[[Math.min(...eyes)+8,-6],[Math.max(...eyes)-8,-6]],edge,2);
+  if(!player&&a.fright){ellipse(c,F*16,13,5,8,'#8e483e');for(let i=0;i<3;i++)ellipse(c,headW+F*i*4,-16+(t*24+i*12)%28,3,5,'#b4e8eb','#447e96',1)}
+  else line(c,[[F*15-4,12],[F*15+4,10]],'#8f4e3a',2);
+  c.restore()
+ }
  c.restore();
+ // Complete this fighter before drawing the one closer to the camera.
+ sumoBoutArm(s,pose,other,false);
  c.restore()
 }
 function sumoDrawBoutFighters(s){
- const p=sumoBoutPose(s,s.p,s.e,true),e=sumoBoutPose(s,s.e,s.p,false),order=[p,e].sort((a,b)=>a.ground-b.ground);
- // Sotogake: the stepping foot hooks around the opponent's loaded ankle.
- // Keep it visibly connected while the opponent tips over the trapped foot.
+ const p=sumoBoutPose(s,s.p,s.e,true),e=sumoBoutPose(s,s.e,s.p,false),order=[p,e].sort(sumoRig.order);
+ // Hook the loaded ankle with a bounded articulated leg. Sweep windup and
+ // recovery are smooth; distant attempts do not create an elastic limb.
  for(const a of [p,e]){
-  const other=a===p?e:p,trip=a.a.attack?.kind==='sweep',winTrip=s.fall?.kind==='sweep'&&s.fall.loser!==(a.player?'player':'rival')&&s.fall.age<.72;
-  if((trip&&s.clinch)||winTrip){
-   const f=a.feet[1],target=other.feet.reduce((b,c)=>Math.hypot(c.foot[0]-f.foot[0],c.foot[1]-f.foot[1])<Math.hypot(b.foot[0]-f.foot[0],b.foot[1]-f.foot[1])?c:b);
-   const q=winTrip?1:sumoClamp(a.a.attack.age/a.a.attack.wind,0,1);
-   const tx=target.foot[0]+a.face*11,ty=target.foot[1]-2;
-   f.foot=[f.foot[0]+(tx-f.foot[0])*q,f.foot[1]+(ty-f.foot[1])*q];f.knee=[f.knee[0]+(tx-f.knee[0])*.25*q,f.knee[1]+(ty-f.knee[1])*.16*q];
+  const other=a===p?e:p,trip=a.a.attack?.kind==='sweep',win=s.fall?.kind==='sweep'&&s.fall.loser!==(a.player?'player':'rival')&&s.fall.age<.72;
+  if((trip&&s.clinch)||win){
+   const f=a.feet[1],target=other.feet.reduce((b,c)=>sumoRig.len(sumoRig.sub(c.limb.end,f.limb.end))<sumoRig.len(sumoRig.sub(b.limb.end,f.limb.end))?c:b);
+   const v=win?Math.min(1,s.fall.age/.16)*Math.min(1,(.72-s.fall.age)/.28):sumoRig.smooth(a.a.attack.age/a.a.attack.wind)*(1-sumoRig.smooth((a.a.attack.age-a.a.attack.wind)/.22));
+   const goal=sumoRigSweep(f.goal,target.limb.end,v);a.solveFoot(f,goal)
   }
  }
- // Body layers are depth-sorted. Near arms are deliberately drawn last, so
- // the belt grip and palms remain legible even when the silhouettes overlap.
- for(const a of order)sumoBoutDrawBody(s,a,a===p?e:p);
- for(const a of order)sumoBoutArm(s,a,a===p?e:p,false);
- for(const a of [p,e]){
+ // Shadows and dust sit on the dohyo. Body, both arms, legs, head and belt
+ // then render as a single depth-sorted silhouette. Never draw rear arms
+ // globally over the foreground wrestler, even during mawashi contact.
+ for(const a of order){
+  ellipse(c,a.x,a.ground+2,(a.hipW+31)*a.scale,10*a.scale,'#2a211e45');
   if(a.a.drive&&s.clinch&&!s.fall||s.fall?.age>.65&&a.falling){
-   const alpha=s.fall?Math.max(0,1-(s.fall.age-.65)*1.5):.40;
-   c.save();c.globalAlpha=alpha;for(let i=0;i<5;i++){const f=a.feet[0].foot,off=(i*19+t*37)%57;ellipse(c,f[0]-a.face*off,f[1]+3+i%2*4,5+off*.18,3+off*.05,'#f6dfb4')}c.restore()
+   const alpha=a.falling?Math.max(0,1-(s.fall.age-.65)*1.5):.40;
+   c.save();c.globalAlpha=alpha;for(let i=0;i<5;i++){const f=a.feet[0].foot,off=(i*19+t*37)%57;ellipse(c,f[0]-a.n.x*off,f[1]+3+i%2*4,5+off*.18,3+off*.05,'#f6dfb4')}c.restore()
   }
  }
+ for(const a of order)sumoBoutDrawBody(s,a,a===p?e:p);
  if(s.grip&&!s.fall){
-  const g=s.grip,owner=g.owner==='player',msg=owner?(sumoCanThrow(s)?'TEĎ K · UWATENAGE':sumoCanTrip(s)?'TEĎ U · SOTOGAKE':g.pullLoad<.38?'MAWASHI · TÁHNI ZPĚT':g.turnLoad<.44?'MAWASHI · KROK DO STRANY':'MAWASHI · VYCHYL TĚŽIŠTĚ'):s.versus?(sumoCanThrow(s,false)?'P2 M · UWATENAGE':sumoCanTrip(s,false)?'P2 , · SOTOGAKE':'P2 MAWASHI · táhni a vykroč stranou'):'SOUPEŘ DRŽÍ PÁS · L + krok stranou';
+  const g=s.grip,owner=g.owner==='player',msg=owner?(sumoCanThrow(s)?(s.versus?'TEĎ E · UWATENAGE':'TEĎ K · UWATENAGE'):sumoCanTrip(s)?(s.versus?'TEĎ F · SOTOGAKE':'TEĎ U · SOTOGAKE'):g.pullLoad<.38?'MAWASHI · TÁHNI ZPĚT':g.turnLoad<.44?'MAWASHI · KROK DO STRANY':'MAWASHI · VYCHYL TĚŽIŠTĚ'):s.versus?(sumoCanThrow(s,false)?'P2 O · UWATENAGE':sumoCanTrip(s,false)?'P2 P · SOTOGAKE':'P2 MAWASHI · táhni a vykroč stranou'):'SOUPEŘ DRŽÍ PÁS · L + krok stranou';
   round(c,405,211,470,40,8,owner?'#1e644f':'#904f3b','#f3d09a',2);txt(c,msg,640,237,17,'#fff0c8',900,'center');
   round(c,459,258,362,9,4,'#193644','#c6a674',1);round(c,459,258,362*sumoClamp(owner?g.tension/1.35:g.escape,0,1),9,4,'#ffcb71');
  }else if(!s.fall&&!s.ringOut&&s.start===0){
@@ -446,7 +480,7 @@ function sumoDrawRing(s){
  if(s.bootDrop){
   const d=s.bootDrop,y=574+d.z*.25;
   if(!d.ready){const x=1180+(d.x-1180)*sumoClamp(d.age/.9,0,1);drawPerson(c,people[3],x,y,.86,d.age*22,false);sumoBubble(Math.min(1130,x),370,'KOVOVÉ BOTY!',190)}
-  else{for(const dx of [-17,17]){round(c,d.x+dx-16,y-13,32,26,6,'#a7c3ca','#2f4957',3);round(c,d.x+dx-17,y+5,34,8,3,'#466674','#2f4957',2)}sumoBubble(d.x,y-28,'I · OBUJ BOTY',170)}
+  else{for(const dx of [-17,17]){round(c,d.x+dx-16,y-13,32,26,6,'#a7c3ca','#2f4957',3);round(c,d.x+dx-17,y+5,34,8,3,'#466674','#2f4957',2)}sumoBubble(d.x,y-28,(s.versus?'C':'I')+' · OBUJ BOTY',170)}
  }
  sumoDrawBoutFighters(s);
  sumoBanner(s.versus?'相撲 · P1 × P2':'相撲 · SOUBOJ NA DÓHJÓ','Kruhové dohjó · '+s.op.name+' · '+(s.versus?'SKÓRE '+s.partyWins.join(' : '):s.op.tag),Math.ceil(s.clock)+' s');
@@ -482,7 +516,7 @@ function drawSumo(now,dt){
  if(s.mode==='fight'&&$('#sumo-boots')){
   const b=$('#sumo-boots'),grip=$('#sumo-grip'),sweep=$('#sumo-sweep'),hold=s.grip?.owner==='player';
   b.classList.toggle('ready',!!s.bootDrop?.ready&&Math.hypot(s.p.x-s.bootDrop.x,s.p.z-s.bootDrop.z)<91);
-  grip.textContent=hold?(sumoCanThrow(s)?'K · HOD!':'K · Držíš pás'):'K · Mawashi';grip.classList.toggle('ready',hold?sumoCanThrow(s):sumoNear(s,20)&&!s.e.guard);
+  grip.textContent=(s.versus?'E':'K')+(hold?(sumoCanThrow(s)?' · HOD!':' · Držíš pás'):' · Mawashi');grip.classList.toggle('ready',hold?sumoCanThrow(s):sumoNear(s,20)&&!s.e.guard);
   sweep.classList.toggle('ready',sumoCanTrip(s));$('#sumo-drive')?.classList.toggle('ready',s.p.drive&&s.p.stamina>10);
  }
 }
